@@ -1,13 +1,14 @@
 # @qzsy/dsh-usage-board
 
-DSH Web 左栏底部的用量看板：**一张卡片 + 一个详情弹窗**，可以在两个供应商之间切换。
+DSH Web 左栏底部的用量看板：**一张卡片 + 一个详情弹窗**，可以在多个供应商之间切换。
 
 | 供应商 | 计费口径 | 数据来源 | 能力 |
 |---|---|---|---|
 | `newapi`（公司网关 `ai-api.qzsyzn.com`） | quota 整数 → `quota / quotaPerUnit × price`（¥） | 系统访问令牌：`/api/user/self`、`/api/data/self`、`/api/log/self` | 24 小时柱、7 天柱、7×24 热力、模型分布、最近请求、吞吐/首字 |
 | `wandapi`（`api.wandapi.com`） | Credits 浮点原值，按 **¥** 展示（不换算） | 密钥：`/v1/usage`（today / last7d / last30d） | 周期对比（今日 / 7 天 / 30 天）、模型分布 |
+| `magpie`（本机 Magpie，默认 `http://127.0.0.1:3425`） | **USD** 原值，不换算 | 网关密钥：`/v1/magpie/usage`、`/v1/magpie/usage/requests` | 周期对比（今日 / 7 天 / 30 天）、模型分布、最近请求、吞吐/首字 |
 
-两家「有什么」不一样，所以**能力由适配器声明、界面按能力渲染**：没有的东西不编、不兜底、不拿别的口径凑。
+各家「有什么」不一样，所以**能力由适配器声明、界面按能力渲染**：没有的东西不编、不兜底、不拿别的口径凑。
 
 ## 界面
 
@@ -20,12 +21,12 @@ DSH Web 左栏底部的用量看板：**一张卡片 + 一个详情弹窗**，�
 └──────────────────────────────────────────┘
 ```
 
-- 金额统一用 `¥`：`newapi` 由 quota 换算，`wandapi` 直接展示 Credits 原值（不换算汇率）；
-- `newapi` 金额后跟 24 小时迷你折线；`wandapi` 没有小时粒度，那里改显示「近 30 天」总额；
-- 统计行三项都是短文案（`近24h`/`近7天`、`余额`、`成功率`），300px 宽也不换行；
+- 金额按快照的 `unit` 用 `¥` / `$` 展示：`newapi` 由 quota 换算，`wandapi` 展示 Credits 原值，`magpie` 展示 USD 原值；
+- `newapi` 金额后跟 24 小时迷你折线；`wandapi` / `magpie` 没有滚动 24 小时，那里改显示「近 30 天」总额；
+- 统计行三项都是短文案（`近24h`/`近7天`、余额、`成功率`），300px 宽也不换行；没有余额概念的供应商（`magpie`）第二列改显示「今日请求」，且不画余额条；
 - 供应商名固定在右上角，切到哪家一眼可见；
 - 失败时卡片只剩「供应商名 + 失效 + 原因 + 点击查看原因」两行，细节进弹窗；
-- 底部细条是余额占总额比例（绿→黄→红）；
+- 有余额时底部细条是余额占总额比例（绿→黄→红）；
 - 侧栏折叠成 56px 导轨时退化为图标按钮。
 
 **弹窗**（760×560）：头部是「标题 + 供应商分段切换 + 更新时间/实时徽标 + 刷新/关闭」，
@@ -33,10 +34,11 @@ DSH Web 左栏底部的用量看板：**一张卡片 + 一个详情弹窗**，�
 
 - `newapi`：今日消费 + 7 天迷你柱 → 健康条（出错率 / p50 / 首字 / 吞吐 / 请求数）→ 24h 柱 + 最近请求 ｜ 模型分布 + 热力；
 - `wandapi`：今日消费 → 健康条（成功率 / 请求数 / 今日 token）→ 周期对比 ｜ 模型分布。
+- `magpie`：今日消费 + 7 天迷你柱 → 健康条（出错率 / p50 / 首字 / 吞吐 / 请求数）→ 周期对比 + 最近请求 ｜ 模型分布。
 
 ## 切换供应商
 
-弹窗头部的分段控件就是切换入口，两个供应商一眼可见、点一下即切：
+弹窗头部的分段控件就是切换入口，所有已配置的供应商一眼可见、点一下即切：
 
 1. 客户端 `POST /usage-board/api/source { provider }`；
 2. 宿主把选择写进 `<dataDir>/source.json`（只存 id，0600），清缓存、按新供应商立刻刷新；
@@ -90,7 +92,8 @@ index.js                宿主：配置归一化、选择解析、刷新缓存�
 lib/providers/index.js  注册表：kind → 适配器
 lib/providers/newapi.js New API 适配器（系统访问令牌 + 聚合口径）
 lib/providers/wandapi.js WandAPI 适配器（/v1/usage）
-lib/http.js             只读 GET + 两家错误信封归一成同一组 code
+lib/providers/magpie.js Magpie 适配器（/v1/magpie/usage，USD）
+lib/http.js             只读 GET + 各家错误信封归一成同一组 code
 lib/time.js             按 IANA 时区切日/切小时（偏移按小时缓存）
 lib/source.js           source.json 持久化 + 选中解析 + 供应商视图
 lib/stream.js           SSE 帧格式化与多客户端扇出（心跳、背压、断连清理）
@@ -130,6 +133,9 @@ client.js               浏览器模块：卡片、弹窗、切换器、失效�
 }
 ```
 
+`account.remaining` / `account.total` 可以缺省：客户端在这种快照上不画余额条，卡片第二列改用今日请求数，
+弹窗侧栏显示 `account.used`（`magpie` 口径为近 30 天）。
+
 失败载荷（无旧数据）：
 
 ```jsonc
@@ -146,7 +152,7 @@ client.js               浏览器模块：卡片、弹窗、切换器、失效�
       name: '@qzsy/dsh-usage-board'
       config:
         refreshMs: 300000
-        defaultProvider: qzsy
+        defaultProvider: magpie
         providers:
           - id: qzsy
             kind: newapi
@@ -161,13 +167,19 @@ client.js               浏览器模块：卡片、弹窗、切换器、失效�
             name: wandapi
             baseUrl: https://api.wandapi.com
             keyRef: WANDAPI_API_KEY
+          - id: magpie
+            kind: magpie
+            name: Magpie
+            baseUrl: http://127.0.0.1:3425
+            keyRef: MAGPIE_GATEWAY_KEY
 ```
 
 - `newapi` 必须要**系统访问令牌**（聚合口径的前提）；`userId` 缺省时用 `sk-` 密钥的日志自动识别一次；
 - `wandapi` 只要密钥，不需要令牌；金额按 ¥ 展示；
+- `magpie` 只要网关密钥（默认 `MAGPIE_GATEWAY_KEY`）；`baseUrl` 写根地址即可，带 `/v1` 也会被规范化；金额按 USD 展示；
 - 配置错误（缺 `providers`、`kind` 未知、`id` 重复、`defaultProvider` 不合法）在插件加载时直接抛错，
   不会带着半份配置去请求供应商；
-- 金额换算只发生在 `newapi`：`quota / quotaPerUnit × price`；`wandapi` 的 `cost` 就是接口原值。
+- 金额换算只发生在 `newapi`：`quota / quotaPerUnit × price`；`wandapi` 的 `cost` 是 Credits 原值，`magpie` 的 `cost` 是 USD 原值。
 
 ## 路由与安全
 
@@ -194,10 +206,11 @@ client.js               浏览器模块：卡片、弹窗、切换器、失效�
 2. `wandapi` 是**账户级**口径：多个 key 合并统计，换 key 数字不变；单 key 限额看不到。
 3. `/v1/usage` 计入 RPM，`refreshMs` 最小 60s；没人看面板时不刷新（订阅驱动）。
 4. `newapi` 的 `data/self` 提供小时 × 模型聚合；今日/近 24h 与网关后台同源，不做截断估算。
-5. 供应商限流/余额不足期间失败载荷会持续覆盖缓存，恢复后下一次刷新自动回到正常视图。
-6. 失败载荷只缓存 60s（`FAILURE_TTL_MS`），成功快照仍按 `refreshMs`：代理换节点、TUN 重建
+5. `magpie` 只提供 `today` / `7d` / `30d` 周期与请求明细：没有滚动 24 小时、没有历史小时热力，也不汇总上游余额。所以它的卡片不画余额条，`hourly` / `heatmap` 两个区块不出现；周期里的 `today` 是自然日，不是滚动 24 小时。
+6. 供应商限流/余额不足期间失败载荷会持续覆盖缓存，恢复后下一次刷新自动回到正常视图。
+7. 失败载荷只缓存 60s（`FAILURE_TTL_MS`），成功快照仍按 `refreshMs`：代理换节点、TUN 重建
    这类几十秒的自愈不该让面板停在「失效」五分钟。
-7. `getJson` 对连接层失败（`fetch failed` / `ECONNRESET` / 套接字被对面掐掉）自动重发两次
+8. `getJson` 对连接层失败（`fetch failed` / `ECONNRESET` / 套接字被对面掐掉）自动重发两次
    （300ms、900ms）；超时和调用方取消不重试。`undici` 的 cause code 会拼进错误文案，便于复制排查。
 
 ## 测试
@@ -206,6 +219,6 @@ client.js               浏览器模块：卡片、弹窗、切换器、失效�
 npm test
 ```
 
-覆盖：时区切日/切小时、HTTP 错误归一、两个适配器的金额与能力、配置校验、`source.json`
+覆盖：时区切日/切小时、HTTP 错误归一、三个适配器的金额与能力、配置校验、`source.json`
 持久化与选择解析、路由鉴权/切换/失败载荷、apply 接线（真 http）、客户端注册/卡片/弹窗/
 切换器/失效视图与 SSE 解析。

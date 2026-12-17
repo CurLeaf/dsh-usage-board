@@ -289,7 +289,7 @@ window.__ModuleLoader__.load({
 .ubd-btn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 .ubd-btn[data-spin="true"] svg{animation:ub-spin .2s linear}
 
-/* 供应商切换：分段控件，两个供应商时一眼可见 */
+    /* 供应商切换：分段控件，所有供应商一眼可见 */
 .ubd-switch{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;padding:2px;
   border-radius:9px;border:1px solid var(--dsw-alias-border-l1);
   background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 7%,transparent)}
@@ -1038,6 +1038,7 @@ window.__ModuleLoader__.load({
       const remaining = Number(account.remaining)
       const total = Number(account.total)
       const ratio = Number.isFinite(remaining) && Number.isFinite(total) && total > 0 ? remaining / total : null
+      const hasBalance = Number.isFinite(remaining) && Number.isFinite(total) && total > 0
       const level = ratio === null ? 'unknown' : ratio >= 0.5 ? 'high' : ratio >= 0.2 ? 'mid' : 'low'
       const providerName = data.provider !== null && typeof data.provider === 'object' ? data.provider.name : ''
       // 三列都短，300px 也不会挤；供应商名放右上角（成功率在统计行第三列）
@@ -1045,7 +1046,9 @@ window.__ModuleLoader__.load({
         hourly
           ? { label: t('hour24Short'), value: fmtMoney(win.cost, unit) }
           : { label: t('day7'), value: fmtMoney(last7?.cost, unit) },
-        { label: t('balance'), value: fmtMoney(account.remaining, unit) },
+        hasBalance
+          ? { label: t('balance'), value: fmtMoney(account.remaining, unit) }
+          : { label: t('requestsToday'), value: fmtCount(today.requests) },
         {
           label: t('successRate'),
           value: successRate === null ? '—' : fmtPct(successRate),
@@ -1446,6 +1449,7 @@ window.__ModuleLoader__.load({
       const remaining = Number(account.remaining)
       const total = Number(account.total)
       const ratio = Number.isFinite(remaining) && Number.isFinite(total) && total > 0 ? remaining / total : null
+      const hasBalance = Number.isFinite(remaining) && Number.isFinite(total) && total > 0
       const successRate = hourly
         ? (Number.isFinite(Number(win.errorRate)) ? 1 - Number(win.errorRate) : null)
         : (Number.isFinite(Number(today.errorRate)) ? 1 - Number(today.errorRate) : null)
@@ -1488,12 +1492,14 @@ window.__ModuleLoader__.load({
               `${fmtCount(today.requests)} ${t('requests')} · ${fmtTokens(today.tokens)} tok`)),
           daily ? h(WeekSpark, { days: data.days, unit, t }) : null,
           h('div', { className: 'ubd-hero-side' },
-            h(QuotaRing, { ratio }),
+            hasBalance ? h(QuotaRing, { ratio }) : null,
             h('div', { className: 'ubd-hero-side-text' },
-              h('span', { className: 'ubd-hero-side-label' }, t('balance')),
-              h('span', { className: 'ubd-hero-side-value' }, fmtMoney(account.remaining, unit)),
+              h('span', { className: 'ubd-hero-side-label' }, hasBalance ? t('balance') : t('day30')),
+              h('span', { className: 'ubd-hero-side-value' }, hasBalance ? fmtMoney(account.remaining, unit) : fmtMoney(account.used, unit)),
               h('span', { className: 'ubd-hero-side-sub' },
-                `${t('cumulative')} ${fmtMoney(account.used, unit)}`)))),
+                hasBalance
+                  ? `${t('cumulative')} ${fmtMoney(account.used, unit)}`
+                  : `${t('requestsToday')} ${fmtCount(today.requests)}`)))),
         h('div', { className: 'ubd-health' },
           healthItems.map((item, index) => h(Health, { key: `${item.label}-${index}`, label: item.label, value: item.value, tone: item.tone }))),
         h('div', { className: 'ubd-body', 'data-cols': String(columns) },

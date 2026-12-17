@@ -32,6 +32,16 @@ test('可以显式指定 defaultProvider 与刷新间隔', () => {
   assert.equal(config.timeZone, 'UTC')
 })
 
+test('magpie 套用 MAGPIE_GATEWAY_KEY 且不需要访问令牌', () => {
+  const config = normalizeConfig({
+    providers: [{ id: 'magpie', kind: 'magpie', baseUrl: 'http://127.0.0.1:3425' }],
+  })
+  const [magpie] = config.providers
+  assert.equal(magpie.keyRef, 'MAGPIE_GATEWAY_KEY')
+  assert.equal(magpie.accessTokenRef, '')
+  assert.equal(config.defaultProvider, 'magpie')
+})
+
 test('刷新间隔不低于 60 秒（两个供应商都计入 RPM）', () => {
   assert.equal(normalizeConfig({ ...BASE, refreshMs: 5_000 }).refreshMs, 60_000)
   assert.equal(normalizeConfig({ ...BASE, refreshMs: -1 }).refreshMs, 300_000)

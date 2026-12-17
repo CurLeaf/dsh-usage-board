@@ -68,6 +68,12 @@ const KIND_DEFAULTS = {
     quotaPerUnit: 500_000,
     price: 1,
   },
+  magpie: {
+    keyRef: 'MAGPIE_GATEWAY_KEY',
+    accessTokenRef: '',
+    quotaPerUnit: 1,
+    price: 1,
+  },
   wandapi: {
     keyRef: 'WANDAPI_API_KEY',
     accessTokenRef: '',

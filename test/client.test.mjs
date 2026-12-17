@@ -134,6 +134,28 @@ const NEWAPI_SNAPSHOT = {
   notes: [],
 }
 
+const MAGPIE_SNAPSHOT = {
+  ok: true,
+  provider: { id: 'magpie', kind: 'magpie', name: 'Magpie', baseUrl: 'http://127.0.0.1:3425' },
+  unit: 'USD',
+  caps: ['daily', 'models', 'recent', 'throughput', 'periods'],
+  timeZone: 'Asia/Shanghai',
+  generatedAt: Date.now(),
+  account: { used: 30, requestCount: 60 },
+  today: { date: '2026-11-19', cost: 1.25, requests: 10, errors: 1, errorRate: 0.1, tokens: 1_500, tokensIn: 1_000, tokensOut: 400 },
+  window: { from: 0, to: 1, cost: 1.25, requests: 10, errors: 1, errorRate: 0.1, tokens: 1_500, tps: 160, tpsP50: 133.33, ttftMs: 500 },
+  days: Array.from({ length: 7 }, (_, index) => ({ date: `2026-11-1${index + 3}`, label: `11-1${index + 3}`, cost: 1, requests: 2, tokens: 15 })),
+  periods: [
+    { key: 'today', label: '今日', cost: 1.25, requests: 10, tokens: 1_500, errorRate: 0.1, to: '2026-11-19' },
+    { key: 'last7d', label: '近 7 天', cost: 7, requests: 14, tokens: 2_100, errorRate: 0.01, to: '2026-11-19' },
+    { key: 'last30d', label: '近 30 天', cost: 30, requests: 60, tokens: 9_000, errorRate: 0.02, to: '2026-11-19' },
+  ],
+  models: [{ model: 'DeepSeek V4.1 Flash', requests: 40, cost: 20, tokens: 6_000 }],
+  recent: [{ id: 11, t: 1, timeLabel: '13:49:00', model: 'deepseek-flash', ok: true, stream: true, tps: 133.33, ttftMs: 500, totalMs: 2_000, cost: 0.1, tokens: 350 }],
+  notes: ['本机 Magpie 网关 · 金额为 USD'],
+  site: { baseUrl: 'http://127.0.0.1:3425' },
+}
+
 test('注册 id 等于包名，apply 注册文案/样式/侧栏卡片', () => {
   const registration = load()
   assert.equal(registration.id, '@qzsy/dsh-usage-board')
@@ -206,6 +228,19 @@ test('newapi 卡片：¥ 金额 + 24h 折线 + 成功率', () => {
   assert.equal(findAll(tree, (node) => node.props?.className === 'ub-card-provider').length, 1)
 })
 
+test('magpie 卡片：没有余额时回退为今日请求，不画余额进度条', () => {
+  const { module } = face()
+  const tree = module.testing.CardBody({ data: MAGPIE_SNAPSHOT, failure: null, t })
+  const text = textOf(tree)
+  assert.match(text, /\$1\.25/)
+  assert.match(text, /requestsToday/)
+  assert.match(text, /day7/)
+  assert.match(text, /day30/)
+  assert.match(text, /Magpie/)
+  assert.doesNotMatch(text, /balance/)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ub-card-gauge').length, 0)
+})
+
 test('失败时卡片只说清坏在哪，并给出供应商名', () => {
   const { module } = face()
   const tree = module.testing.CardBody({
@@ -242,6 +277,20 @@ test('newapi 弹窗有 24h 柱、热力、最近请求与吞吐指标', () => {
   assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-periods').length, 0)
   assert.match(text, /ttft/)
   assert.match(text, /throughput/)
+})
+
+test('magpie 弹窗：周期对比、最近请求、模型与吞吐，没有 24h/热力/余额', () => {
+  const { module } = face()
+  const tree = module.testing.DialogContent({ data: MAGPIE_SNAPSHOT, t })
+  const text = textOf(tree)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-periods').length, 1)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-recent').length, 1)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-bars').length, 0)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-heat').length, 0)
+  assert.match(text, /throughput/)
+  assert.match(text, /day30/)
+  assert.match(text, /requestsToday/)
+  assert.doesNotMatch(text, /balance/)
 })
 
 test('reducePayload：失败载荷清空旧数据，不保留混合视图', () => {
