@@ -330,3 +330,24 @@ test('magpie：额度接口失败不拖累用量快照', async () => {
     stub.restore()
   }
 })
+
+test('magpie：force 刷新额度卡时用 holds=0 读新鲜读数，不带 kept=1', async () => {
+  const stub = stubFetch({
+    '/v1/magpie/usage?period=today': MAGPIE_TODAY,
+    '/v1/magpie/usage?period=30d': MAGPIE_MONTH,
+    '/v1/magpie/usage/requests': MAGPIE_REQUESTS,
+    '/v1/magpie/quotas': MAGPIE_QUOTAS,
+  })
+  try {
+    const provider = createMagpie({
+      provider: { id: 'magpie', kind: 'magpie', name: 'Magpie', baseUrl: 'http://127.0.0.1:3425' },
+      secrets: { apiKey: 'magpie-key' },
+      timeZone: TZ,
+    })
+    await provider.fetchSnapshot({ now: AT, force: true })
+    const quotaUrls = stub.seen.filter((url) => url.includes('/v1/magpie/quotas'))
+    assert.deepEqual(quotaUrls, ['http://127.0.0.1:3425/v1/magpie/quotas?holds=0'])
+  } finally {
+    stub.restore()
+  }
+})

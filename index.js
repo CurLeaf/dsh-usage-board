@@ -69,11 +69,14 @@ const KIND_DEFAULTS = {
 
 const DEFAULTS = {
   refreshMs: 5_000,
+  quotaRefreshMs: 60_000,
   timeZone: 'Asia/Shanghai',
 }
 
 /** 刷新间隔下限：面板是实时看板，但不能把网关当轮询靶子。 */
 const MIN_REFRESH_MS = 5_000
+/** 额度卡会实际查询上游；Magpie 自己的缓存也按分钟级刷新，不跟着 5 秒快照跑。 */
+const MIN_QUOTA_REFRESH_MS = 30_000
 
 /** 失败载荷的最长缓存时间；比 refreshMs 短得多，网络抖动恢复后面板要能自己复原。 */
 const FAILURE_TTL_MS = 60_000
@@ -132,10 +135,14 @@ export function normalizeConfig(raw = {}) {
   }
 
   const refreshMs = Number(raw.refreshMs)
+  const quotaRefreshMs = Number(raw.quotaRefreshMs)
   return {
     providers,
     defaultProvider: defaultId,
     refreshMs: Number.isFinite(refreshMs) && refreshMs > 0 ? Math.max(MIN_REFRESH_MS, refreshMs) : DEFAULTS.refreshMs,
+    quotaRefreshMs: Number.isFinite(quotaRefreshMs) && quotaRefreshMs > 0
+      ? Math.max(MIN_QUOTA_REFRESH_MS, quotaRefreshMs)
+      : DEFAULTS.quotaRefreshMs,
     timeZone: trimmed(raw.timeZone) === '' ? DEFAULTS.timeZone : trimmed(raw.timeZone),
     dataDir: trimmed(raw.dataDir) === '' ? join(dshHome(), 'usage-board') : trimmed(raw.dataDir),
   }
@@ -505,7 +512,10 @@ export function apply(ctx, config = {}) {
       secrets,
       timeZone: options.timeZone,
     })
-    const snapshot = await instance.fetchSnapshot({ now: Date.now(), force })
+    const now = Date.now()
+    const quotaForce = force || now - lastQuotaRefreshAt >= options.quotaRefreshMs
+    const snapshot = await instance.fetchSnapshot({ now, force: quotaForce })
+    if (quotaForce) lastQuotaRefreshAt = now
     return { ...snapshot, site: { baseUrl: provider.baseUrl }, refreshMs: options.refreshMs }
   }
 
@@ -513,6 +523,8 @@ export function apply(ctx, config = {}) {
   let cache = null
   /** @type {Promise<any> | null} */
   let inflight = null
+  /** 上次向 Magpie 要求新鲜额度卡的时间；5 秒快照不能每次都查询上游额度。 */
+  let lastQuotaRefreshAt = 0
 
   /**
    * 失败载荷只压一小会儿：断网/代理换节点通常是几十秒的自愈，

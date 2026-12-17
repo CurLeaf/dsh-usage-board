@@ -16,6 +16,7 @@
 #     keyRef        网关密钥的凭据名，默认 MAGPIE_GATEWAY_KEY
 #   defaultProvider 没存过选择时用哪个
 #   refreshMs      刷新间隔（最小 5s，默认 5s；只在有面板订阅时刷新）
+#   quotaRefreshMs 额度卡新鲜读取间隔（最小 30s，默认 60s；手动刷新始终立即读）
 #   timeZone       切日/展示用的 IANA 时区
 #   dataDir        选择与页面令牌持久化目录，默认 $DSH_HOME/usage-board
 - insert:
@@ -23,6 +24,7 @@
       name: '@qzsy/dsh-usage-board'
       config:
         refreshMs: 5000
+        quotaRefreshMs: 60000
         defaultProvider: magpie
         providers:
           - id: magpie

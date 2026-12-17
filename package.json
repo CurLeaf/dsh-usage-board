@@ -1,6 +1,6 @@
 {
   "name": "@qzsy/dsh-usage-board",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "DSH 会话面板的 Magpie 用量与额度分节：读取本机 Magpie 网关的 usage 账本与 quota 卡片，按 USD 展示用量、模型速度、首字/吞吐、请求与各供应商余额/额度；近实时刷新，检测不到 Magpie 时给出安装与配置空态。",
   "type": "module",
   "main": "./index.js",

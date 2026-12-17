@@ -2,7 +2,7 @@
 
 DSH 会话面板中的 **Magpie 用量与额度分节**：分节摘要 + 一个详情弹窗，读取本机 Magpie 网关的 usage 账本与 quota 卡片。
 
-> 0.6.0 起改为注册到 `conversation.session.panel.section` 的分节（id `usage-board`，order 25），不再在左栏底部注入卡片；0.7.0 起同时读取 Magpie 的额度/余额卡片；0.8.0 起面板展示 Magpie 的模型速度中位口径、默认 5 秒刷新，并在检测不到本机 Magpie 时给出安装/配置空态；0.5.0 起只保留 Magpie 一种接入方式，New API / WandAPI 适配器已移除。
+> 0.6.0 起改为注册到 `conversation.session.panel.section` 的分节（id `usage-board`，order 25），不再在左栏底部注入卡片；0.7.0 起同时读取 Magpie 的额度/余额卡片；0.8.0 起面板展示 Magpie 的模型速度中位口径、默认 5 秒刷新，并在检测不到本机 Magpie 时给出安装/配置空态；0.8.1 起额度卡不再被 `kept=1` 永久冻住，默认每 60 秒读一次新鲜额度；0.5.0 起只保留 Magpie 一种接入方式，New API / WandAPI 适配器已移除。
 
 | 来源 | 计费口径 | 数据 | 能力 |
 |---|---|---|---|
@@ -163,6 +163,7 @@ client.js               浏览器模块：会话面板分节、弹窗、切换�
       name: '@qzsy/dsh-usage-board'
       config:
         refreshMs: 5000
+        quotaRefreshMs: 60000
         defaultProvider: magpie
         providers:
           - id: magpie
@@ -176,6 +177,7 @@ client.js               浏览器模块：会话面板分节、弹窗、切换�
 - `baseUrl` 写根地址即可，带 `/v1` 也会被规范化；
 - `keyRef` 默认 `MAGPIE_GATEWAY_KEY`，密钥只从 DSH 凭据服务解析，不落盘到插件目录；
 - `refreshMs` 默认 5000ms、最小 5000ms；没人看面板时不刷新（SSE 订阅驱动），多个标签页共享一次刷新；
+- `quotaRefreshMs` 默认 60000ms、最小 30000ms：Magpie 的 `kept=1` 是上次读数，不能跟着 5 秒快照永远不更新；到点后面板会向 Magpie 要一次新鲜额度卡，手动刷新（`?force=1`）始终立即读新鲜值；
 - `timeZone` 默认 `Asia/Shanghai`，用于切日和时钟标签；
 - 配置错误（缺 `providers`、`kind` 未知、`id` 重复、`defaultProvider` 不合法、缺 `baseUrl`）在插件加载时直接抛错，
   不会带着半份配置去请求网关。
@@ -208,7 +210,7 @@ client.js               浏览器模块：会话面板分节、弹窗、切换�
    TUN 重建这类几十秒的自愈不该让面板停在「失效」里；默认 5 秒刷新下恢复也只需几秒。
 6. `getJson` 对连接层失败（`fetch failed` / `ECONNRESET` / 套接字被对面掐掉）自动重发两次
    （300ms、900ms）；超时和调用方取消不重试。`undici` 的 cause code 会拼进错误文案，便于复制排查。
-7. 额度卡默认用 `kept=1` 读取已有读数；`kept` 为空时回退一次非 kept 请求，手动刷新（`?force=1`）也会触发非 kept 读取。供应商侧的登录态、AccessKey、RAM 权限和厂商额度接口都在 Magpie 里配置，usage-board 不保存也不代理这些登录。额度卡逐张带 `error`，不会让整份用量快照失败；如果网关密钥被限制导致额度接口 403，用量仍可显示，额度区显示不可用。
+7. 额度卡默认用 `kept=1` 读取已有读数，但每隔 `quotaRefreshMs`（默认 60s）会切到 `holds=0` 读一次新鲜值；`kept` 为空时也会回退一次非 kept 请求，手动刷新（`?force=1`）始终立即读新鲜值。供应商侧的登录态、AccessKey、RAM 权限和厂商额度接口都在 Magpie 里配置，usage-board 不保存也不代理这些登录。额度卡逐张带 `error`，不会让整份用量快照失败；如果网关密钥被限制导致额度接口 403，用量仍可显示，额度区显示不可用。
 
 ## 测试
 
