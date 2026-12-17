@@ -15,6 +15,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 import { RequestError, SETUP_CODES, classifyError } from './lib/http.js'
+import { findMagpieBinary, isLocalUrl, magpieGatewayReachable, magpieRootUrl } from './lib/magpie-env.js'
 import { PROVIDER_KINDS, getAdapter } from './lib/providers/index.js'
 import { SourceError, createSourceStore, providerView, resolveSelection } from './lib/source.js'
 import { createStreamHub } from './lib/stream.js'
@@ -67,9 +68,12 @@ const KIND_DEFAULTS = {
 }
 
 const DEFAULTS = {
-  refreshMs: 300_000,
+  refreshMs: 5_000,
   timeZone: 'Asia/Shanghai',
 }
+
+/** 刷新间隔下限：面板是实时看板，但不能把网关当轮询靶子。 */
+const MIN_REFRESH_MS = 5_000
 
 /** 失败载荷的最长缓存时间；比 refreshMs 短得多，网络抖动恢复后面板要能自己复原。 */
 const FAILURE_TTL_MS = 60_000
@@ -131,7 +135,7 @@ export function normalizeConfig(raw = {}) {
   return {
     providers,
     defaultProvider: defaultId,
-    refreshMs: Number.isFinite(refreshMs) && refreshMs > 0 ? Math.max(60_000, refreshMs) : DEFAULTS.refreshMs,
+    refreshMs: Number.isFinite(refreshMs) && refreshMs > 0 ? Math.max(MIN_REFRESH_MS, refreshMs) : DEFAULTS.refreshMs,
     timeZone: trimmed(raw.timeZone) === '' ? DEFAULTS.timeZone : trimmed(raw.timeZone),
     dataDir: trimmed(raw.dataDir) === '' ? join(dshHome(), 'usage-board') : trimmed(raw.dataDir),
   }
@@ -453,8 +457,45 @@ export function apply(ctx, config = {}) {
     }
   }
 
+  /**
+   * 取数失败时细分「本机没有 Magpie」：本地网关连不上，且（a）没有可执行文件，
+   * 或（b）连不上时，返回一份带安装/配置信息的空态载荷。缺密钥但网关在监听
+   * （例如 key 还没配）仍然走 missing_credentials，不误报成没装。
+   */
+  async function describeRefreshFailure(error, provider) {
+    const base = buildFailurePayload(error, provider)
+    if (provider.kind !== 'magpie' || !isLocalUrl(provider.baseUrl)) return base
+    if (base.code !== 'network' && base.code !== 'missing_credentials') return base
+    if (base.code === 'missing_credentials') {
+      const reachable = await magpieGatewayReachable(provider.baseUrl)
+      if (reachable) return base
+    }
+    const binary = findMagpieBinary()
+    const installed = binary !== null
+    const root = magpieRootUrl(provider.baseUrl)
+    return {
+      ...base,
+      code: 'magpie_unavailable',
+      needsSetup: true,
+      error: installed
+        ? `未检测到 Magpie 网关：${root} 无法连接，请确认 Magpie 正在运行。${base.error === '' ? '' : `（${base.error}）`}`
+        : `未检测到 Magpie：找不到 magpie 可执行文件，${root} 也无法连接。`,
+      setup: {
+        kind: 'magpie',
+        installed,
+        binary,
+        baseUrl: root,
+        keyRef: provider.keyRef,
+        installCommand: 'curl -fsSL https://usemagpie.ai/install.sh | sh',
+        startCommand: 'magpie serve',
+        defaultGateway: 'http://127.0.0.1:3425',
+        docsUrl: 'https://usemagpie.ai/docs/start',
+      },
+    }
+  }
+
   /** 一次取数：选中供应商 → 适配器 → 归一化快照。 */
-  async function refreshSnapshot() {
+  async function refreshSnapshot(force = false) {
     const provider = selectedProvider()
     const secrets = { apiKey: await resolveRef(provider.keyRef) }
     assertCredentials(provider, secrets)
@@ -464,7 +505,7 @@ export function apply(ctx, config = {}) {
       secrets,
       timeZone: options.timeZone,
     })
-    const snapshot = await instance.fetchSnapshot({ now: Date.now() })
+    const snapshot = await instance.fetchSnapshot({ now: Date.now(), force })
     return { ...snapshot, site: { baseUrl: provider.baseUrl }, refreshMs: options.refreshMs }
   }
 
@@ -506,9 +547,9 @@ export function apply(ctx, config = {}) {
     inflight = (async () => {
       let payload
       try {
-        payload = await refreshSnapshot()
+        payload = await refreshSnapshot(force)
       } catch (error) {
-        payload = buildFailurePayload(error, provider)
+        payload = await describeRefreshFailure(error, provider)
       }
       cache = { at: Date.now(), providerId: provider.id, payload }
       hub.publish(payload)
@@ -526,7 +567,7 @@ export function apply(ctx, config = {}) {
   function scheduleTick() {
     const now = Date.now()
     const age = cache === null ? options.refreshMs : now - cache.at
-    const wait = Math.max(5_000, cacheTtl() - age)
+    const wait = Math.max(1_000, cacheTtl() - age)
     tick = setTimeout(() => {
       tick = null
       if (hub.size === 0) return

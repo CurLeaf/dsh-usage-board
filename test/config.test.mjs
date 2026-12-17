@@ -19,7 +19,7 @@ test('magpie 网关套用默认 keyRef，baseUrl 去掉尾斜杠', () => {
   assert.equal(magpie.userId, undefined)
   assert.equal(magpie.baseUrl, 'http://127.0.0.1:3425')
   assert.equal(config.defaultProvider, 'magpie')
-  assert.equal(config.refreshMs, 300_000)
+  assert.equal(config.refreshMs, 5_000)
   assert.equal(config.timeZone, 'Asia/Shanghai')
 })
 
@@ -38,9 +38,10 @@ test('可以显式指定 defaultProvider、刷新间隔和时区', () => {
   assert.equal(config.timeZone, 'UTC')
 })
 
-test('刷新间隔不低于 60 秒', () => {
-  assert.equal(normalizeConfig({ ...MAGPIE, refreshMs: 5_000 }).refreshMs, 60_000)
-  assert.equal(normalizeConfig({ ...MAGPIE, refreshMs: -1 }).refreshMs, 300_000)
+test('刷新间隔不低于 5 秒，默认 5 秒', () => {
+  assert.equal(normalizeConfig({ ...MAGPIE, refreshMs: 1_000 }).refreshMs, 5_000)
+  assert.equal(normalizeConfig({ ...MAGPIE, refreshMs: -1 }).refreshMs, 5_000)
+  assert.equal(normalizeConfig({ ...MAGPIE, refreshMs: 10_000 }).refreshMs, 10_000)
 })
 
 test('只保留 magpie，旧的 newapi / wandapi 类型会被拒绝', () => {

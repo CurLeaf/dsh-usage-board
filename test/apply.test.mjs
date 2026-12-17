@@ -89,8 +89,13 @@ test('apply 注册前缀路由并注入进程令牌', async () => {
       assert.equal(response.status, 502)
       const body = await response.json()
       assert.equal(body.ok, false)
-      assert.equal(body.code, 'network')
-      assert.equal(body.needsSetup, false)
+      assert.equal(body.code, 'magpie_unavailable')
+      assert.equal(body.needsSetup, true)
+      assert.equal(body.setup.kind, 'magpie')
+      assert.equal(typeof body.setup.installed, 'boolean')
+      assert.equal(body.setup.baseUrl, 'http://127.0.0.1:9')
+      assert.equal(body.setup.startCommand, 'magpie serve')
+      assert.match(body.setup.installCommand, /usemagpie\.ai\/install\.sh/)
     } finally {
       await new Promise((resolve) => server.close(resolve))
     }
@@ -102,8 +107,14 @@ test('apply 注册前缀路由并注入进程令牌', async () => {
   }
 })
 
-test('apply：供应商缺密钥时失败载荷要求进设置视图', async () => {
+test('apply：网关可达但缺密钥时失败载荷要求进设置视图', async () => {
   const dir = tempDir()
+  const upstream = createServer((req, res) => {
+    res.writeHead(401, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ error: { message: 'unauthorized' } }))
+  })
+  await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve))
+  const { port: upstreamPort } = upstream.address()
   const { ctx, record } = createCtx({
     credentials: {
       resolve: async () => ({ value: '' }),
@@ -114,7 +125,7 @@ test('apply：供应商缺密钥时失败载荷要求进设置视图', async () 
   })
   try {
     apply(ctx, {
-      providers: [{ id: 'magpie', kind: 'magpie', baseUrl: 'http://127.0.0.1:9', keyRef: 'MAGPIE_GATEWAY_KEY' }],
+      providers: [{ id: 'magpie', kind: 'magpie', baseUrl: `http://127.0.0.1:${upstreamPort}`, keyRef: 'MAGPIE_GATEWAY_KEY' }],
       dataDir: dir,
     })
     const route = record.routes.find((item) => item.path === API_PATH)
@@ -133,6 +144,7 @@ test('apply：供应商缺密钥时失败载荷要求进设置视图', async () 
       await new Promise((resolve) => server.close(resolve))
     }
   } finally {
+    await new Promise((resolve) => upstream.close(resolve))
     for (const cleanup of record.cleanups) {
       if (typeof cleanup === 'function') cleanup()
     }

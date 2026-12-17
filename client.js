@@ -42,6 +42,7 @@ window.__ModuleLoader__.load({
       invalid_response: 'codeInvalidResponse',
       unsupported_provider: 'codeUnsupported',
       token_mismatch: 'codeTokenMismatch',
+      magpie_unavailable: 'magpieMissingTitle',
     }
 
     /* ------------------------------------------------------------------ 文案 */
@@ -51,10 +52,29 @@ window.__ModuleLoader__.load({
       open: '打开用量看板',
       sectionLabel: 'Magpie 用量（全机）',
       details: '详情',
+      quotaTitle: '余额 / 额度',
+      remaining: '剩余',
+      used: '已用',
+      resetsAt: '重置',
+      unlimited: '无限',
+      quotaUnavailable: '额度不可用',
+      quotaEmpty: 'Magpie 没有返回余额卡',
       today: '今日用量',
       tokensToday: '今日 Token',
       ttftAvg: '首 Token 平均',
+      ttftMedian: '首 Token 中位',
+      ttftAvgToday: '首 Token 全量均',
       outputSpeed: '输出速度',
+      outputSpeedMedian: '输出速度中位',
+      outputSpeedAvg: '输出速度均',
+      meanShort: '均',
+      todayAvg: '今日全量均',
+      medianHint: '成功回复中位',
+      modelSpeed: '模型速度',
+      modelLabel: '模型',
+      speed: '速度',
+      duration: '耗时',
+      speedMeta: '成功且 ≥100 token 中位',
       tokensPerSecond: 'tokens/s',
       requests: '次',
       requestsTotal: '请求数',
@@ -81,6 +101,7 @@ window.__ModuleLoader__.load({
       loading: '正在读取用量…',
       empty: '暂无数据',
       updated: '更新于',
+      lastUpdated: '最后更新于',
       live: '实时',
       liveHint: '面板刷新完成时通过 SSE 推送同一份快照',
       connecting: '连接中',
@@ -117,6 +138,23 @@ window.__ModuleLoader__.load({
       missing: '缺失',
       noteAccount: '账户级口径',
       settings: '供应商设置',
+      magpieMissingTitle: '未检测到 Magpie',
+      magpieNotInstalled: '未安装',
+      magpieNotRunning: '未运行',
+      magpieSetupShort: '点「详情」查看安装与配置',
+      magpieSetupHint: '安装并启动 Magpie 网关后，这里会自动恢复。',
+      magpieSetupTitle: '配置 Magpie',
+      retryAfterSetup: '安装后重试',
+      recheck: '重新检测',
+      copy: '复制',
+      setupInstall: '安装 Magpie',
+      setupStart: '启动网关',
+      setupGateway: '网关地址',
+      setupKey: '网关凭据',
+      setupKeyHint: '在 DSH 凭据中配置',
+      setupConfig: '若 Magpie 运行在其他地址，修改 usage-board 的 providers：',
+      setupDocs: '安装文档',
+      copyConfig: '复制配置',
     }
 
     const EN = {
@@ -124,10 +162,29 @@ window.__ModuleLoader__.load({
       open: 'Open usage board',
       sectionLabel: 'Magpie usage (machine-wide)',
       details: 'Details',
+      quotaTitle: 'Balance & limits',
+      remaining: 'Left',
+      used: 'Used',
+      resetsAt: 'Resets',
+      unlimited: 'Unlimited',
+      quotaUnavailable: 'Limits unavailable',
+      quotaEmpty: 'Magpie returned no balance cards',
       today: 'Today',
       tokensToday: 'Today tokens',
       ttftAvg: 'First token avg',
+      ttftMedian: 'First token median',
+      ttftAvgToday: 'First token avg (all)',
       outputSpeed: 'Output speed',
+      outputSpeedMedian: 'Output speed median',
+      outputSpeedAvg: 'Output speed avg',
+      meanShort: 'avg',
+      todayAvg: 'today avg',
+      medianHint: 'Median of successful replies',
+      modelSpeed: 'Model speed',
+      modelLabel: 'Model',
+      speed: 'Speed',
+      duration: 'Duration',
+      speedMeta: 'Median · ≥100 tokens, successful',
       tokensPerSecond: 'tokens/s',
       requests: 'req',
       requestsTotal: 'Requests',
@@ -154,6 +211,7 @@ window.__ModuleLoader__.load({
       loading: 'Loading usage…',
       empty: 'No data',
       updated: 'Updated',
+      lastUpdated: 'Last updated',
       live: 'Live',
       liveHint: 'Pushed over SSE when the host refresh completes',
       connecting: 'Connecting',
@@ -190,6 +248,23 @@ window.__ModuleLoader__.load({
       missing: 'missing',
       noteAccount: 'Account-wide',
       settings: 'Providers',
+      magpieMissingTitle: 'Magpie not detected',
+      magpieNotInstalled: 'Not installed',
+      magpieNotRunning: 'Not running',
+      magpieSetupShort: 'Open details for install and setup',
+      magpieSetupHint: 'Install and start the Magpie gateway; this panel will recover automatically.',
+      magpieSetupTitle: 'Set up Magpie',
+      retryAfterSetup: 'Retry after setup',
+      recheck: 'Check again',
+      copy: 'Copy',
+      setupInstall: 'Install Magpie',
+      setupStart: 'Start the gateway',
+      setupGateway: 'Gateway',
+      setupKey: 'Gateway key',
+      setupKeyHint: 'Set in DSH credentials',
+      setupConfig: 'If Magpie runs elsewhere, update usage-board providers:',
+      setupDocs: 'Install docs',
+      copyConfig: 'Copy config',
     }
 
     /* ------------------------------------------------------------------ 样式 */
@@ -212,6 +287,7 @@ window.__ModuleLoader__.load({
   font-size:calc(11px * var(--dsh-claude-interface-font-scale,1));line-height:16px;
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .ub-summary-meta[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
+.ub-summary-meta[data-tone="muted"]{color:var(--dsw-alias-label-tertiary)}
 .ub-detail{flex:none;border:0;background:none;padding:0;cursor:pointer;
   color:var(--dsw-alias-label-secondary);font:inherit;
   font-size:calc(11px * var(--dsh-claude-interface-font-scale,1));line-height:16px;white-space:nowrap}
@@ -221,11 +297,26 @@ window.__ModuleLoader__.load({
 .ub-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;
   padding-top:8px;border-top:.5px solid var(--dsw-alias-border-l2)}
 .ub-stat{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ub-speed-source{grid-column:1/-1;min-width:0;color:var(--dsw-alias-label-tertiary);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(10px * var(--dsh-claude-interface-font-scale,1));line-height:15px}
 .ub-stat-label{color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   font-size:calc(10.5px * var(--dsh-claude-interface-font-scale,1));line-height:15px}
 .ub-stat-value{color:var(--dsw-alias-label-primary);font-weight:500;font-variant-numeric:tabular-nums;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   font-size:calc(13px * var(--dsh-claude-interface-font-scale,1));line-height:18px}
+.ub-stat-hint{color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(9.5px * var(--dsh-claude-interface-font-scale,1));line-height:13px;font-variant-numeric:tabular-nums}
+.ub-quotas{display:flex;flex-direction:column;gap:6px;padding-top:8px;
+  border-top:.5px solid var(--dsw-alias-border-l2)}
+.ub-quotas-head{color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(10.5px * var(--dsh-claude-interface-font-scale,1));line-height:15px}
+.ub-quota-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.ub-quota-label{min-width:0;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-size:calc(11.5px * var(--dsh-claude-interface-font-scale,1));line-height:17px}
+.ub-quota-value{flex:none;color:var(--dsw-alias-label-primary);font-weight:500;font-variant-numeric:tabular-nums;
+  white-space:nowrap;font-size:calc(12px * var(--dsh-claude-interface-font-scale,1));line-height:17px}
+.ub-quota-value[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
 
 .ubd-root{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
   padding:max(24px,var(--dsh-frame-overlay-top,24px)) 24px}
@@ -316,6 +407,10 @@ window.__ModuleLoader__.load({
 .ubd-health-value{font-size:11px;line-height:13px;color:var(--dsw-alias-label-secondary);
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .ubd-health-value[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
+.ubd-inline-error{flex:0 0 auto;margin:10px 22px 0;padding:8px 11px;border-radius:9px;
+  font-size:10px;line-height:15px;color:var(--dsw-alias-state-error-primary);
+  background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 9%,transparent);
+  border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary) 20%,transparent)}
 .ubd-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   padding:16px 22px 18px;display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:22px}
 .ubd-body[data-cols="1"]{grid-template-columns:minmax(0,1fr)}
@@ -323,6 +418,39 @@ window.__ModuleLoader__.load({
 .ubd-body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 24%,transparent);
   border-radius:4px}
 .ubd-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ubd-quotas-section{grid-column:1/-1;min-width:0}
+.ubd-span{grid-column:1/-1;min-width:0}
+.ubd-quotas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.ubd-quota-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px;
+  border:1px solid var(--dsw-alias-border-l1);border-radius:12px;
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 55%,transparent)}
+.ubd-quota-head{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ubd-quota-name{min-width:0;color:var(--dsw-alias-label-primary);font-size:11px;font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubd-quota-plan{min-width:0;color:var(--dsw-alias-label-tertiary);font-size:9.5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubd-quota-user{color:var(--dsw-alias-label-tertiary);font-size:9px;line-height:13px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubd-quota-balance{color:var(--dsw-alias-label-primary);font-size:20px;line-height:24px;font-weight:600;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ubd-quota-window{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ubd-quota-window-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.ubd-quota-window-name{min-width:0;color:var(--dsw-alias-label-tertiary);font-size:10px;line-height:14px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubd-quota-window-value{flex:none;color:var(--dsw-alias-label-primary);font-size:11px;line-height:14px;
+  font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ubd-quota-bar{height:6px;border-radius:3px;overflow:hidden;
+  background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 12%,transparent)}
+.ubd-quota-fill{display:block;height:100%;border-radius:3px;
+  background:color-mix(in srgb,var(--dsw-alias-brand-primary) 64%,transparent)}
+.ubd-quota-fill[data-tone="bad"]{background:var(--dsw-alias-state-error-primary)}
+.ubd-quota-window-meta{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--dsw-alias-label-tertiary);
+  font-size:9px;line-height:13px;font-variant-numeric:tabular-nums}
+.ubd-quota-error{margin:0;color:var(--dsw-alias-state-error-primary);font-size:10px;line-height:15px;
+  overflow-wrap:anywhere}
+.ubd-quota-updated{color:var(--dsw-alias-label-tertiary);font-size:9px;line-height:13px;
+  font-variant-numeric:tabular-nums}
+.ubd-quota-empty{padding:2px 0;color:var(--dsw-alias-label-tertiary);font-size:10.5px}
 .ubd-panel{min-width:0}
 .ubd-panel-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
 .ubd-panel-title{font-size:10px;line-height:14px;font-weight:600;color:var(--dsw-alias-label-secondary);
@@ -372,6 +500,17 @@ window.__ModuleLoader__.load({
   font-variant-numeric:tabular-nums;white-space:nowrap;font-size:9px}
 .ubd-model-cost{color:var(--dsw-alias-label-secondary);
   font-variant-numeric:tabular-nums;white-space:nowrap;min-width:46px;text-align:right;font-size:10px}
+.ubd-speeds{display:flex;flex-direction:column;gap:1px}
+.ubd-speed{display:grid;grid-template-columns:minmax(0,1fr) 64px 56px 56px 56px;
+  align-items:baseline;gap:8px;padding:5px 6px;margin:0 -6px;border-radius:6px;
+  font-size:10px;line-height:15px;font-variant-numeric:tabular-nums;text-align:right;
+  color:var(--dsw-alias-label-secondary);white-space:nowrap;transition:background .12s ease-out}
+.ubd-speed:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.ubd-speed>span:first-child{text-align:left}
+.ubd-speed-head{color:var(--dsw-alias-label-tertiary);font-size:8.5px;line-height:12px;
+  letter-spacing:.03em;padding-top:0;padding-bottom:2px}
+.ubd-speed-head:hover{background:none}
+.ubd-speed-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ubd-recent{display:flex;flex-direction:column}
 .ubd-req{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;align-items:baseline;
   gap:10px;padding:5px 6px;margin:0 -6px;border-radius:6px;font-size:10.5px;line-height:16px;
@@ -417,6 +556,36 @@ window.__ModuleLoader__.load({
   word-break:break-word;max-width:100%}
 .ubd-fail-hint{font-size:10px;line-height:16px;color:var(--dsw-alias-label-tertiary);max-width:380px}
 .ubd-fail-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:5px}
+.ubd-setup{align-self:stretch;margin-top:12px;padding:13px 14px;border-radius:12px;text-align:left;
+  border:1px solid var(--dsw-alias-border-l1);
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 55%,transparent)}
+.ubd-setup-title{font-size:10.5px;line-height:15px;font-weight:600;color:var(--dsw-alias-label-primary);
+  margin-bottom:8px}
+.ubd-setup-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.ubd-setup-head .ubd-setup-title{margin-bottom:0}
+.ubd-setup-code-row{display:flex;align-items:stretch;gap:6px}
+.ubd-setup-code-row .ubd-setup-code{flex:1;min-width:0}
+.ubd-copy{flex:none;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:transparent;
+  color:var(--dsw-alias-label-secondary);font:inherit;font-size:9px;line-height:14px;padding:2px 8px;
+  cursor:pointer;white-space:nowrap}
+.ubd-copy:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.ubd-setup-steps{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.ubd-setup-step{display:flex;flex-direction:column;gap:3px;font-size:10px;line-height:15px;
+  color:var(--dsw-alias-label-secondary)}
+.ubd-setup-code{display:block;padding:6px 8px;border-radius:6px;overflow-x:auto;
+  font-family:var(--dsw-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:9.5px;line-height:14px;
+  color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 10%,transparent);
+  white-space:pre;user-select:all}
+.ubd-setup-value{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary)}
+.ubd-setup-value code{font-family:var(--dsw-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);
+  font-size:9.5px;color:var(--dsw-alias-label-primary);word-break:break-all}
+.ubd-setup-config{margin:8px 0 0;padding:7px 9px;border-radius:7px;overflow-x:auto;
+  font-family:var(--dsw-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:9px;line-height:14px;
+  color:var(--dsw-alias-label-secondary);white-space:pre;
+  background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 8%,transparent)}
+.ubd-setup-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px}
+.ubd-setup-link{font-size:9.5px;line-height:14px;color:var(--dsw-alias-brand-primary);text-decoration:none}
+.ubd-setup-link:hover{text-decoration:underline}
 .ubd-fail-details{align-self:stretch;margin-top:14px;padding-top:14px;display:flex;flex-direction:column;gap:7px;
   text-align:left;border-top:1px solid var(--dsw-alias-border-l1)}
 .ubd-fail-details-title{font-size:9px;line-height:13px;color:var(--dsw-alias-label-tertiary);
@@ -559,6 +728,103 @@ window.__ModuleLoader__.load({
       if (!Number.isFinite(num) || num <= 0) return '—'
       const date = new Date(num)
       return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    }
+
+    function fmtClockSeconds(ts) {
+      const num = Number(ts)
+      if (!Number.isFinite(num) || num <= 0) return '—'
+      const date = new Date(num)
+      return [date.getHours(), date.getMinutes(), date.getSeconds()]
+        .map((part) => String(part).padStart(2, '0'))
+        .join(':')
+    }
+
+    function fmtQuotaPct(value) {
+      const num = Number(value)
+      if (!Number.isFinite(num)) return '—'
+      const rounded = Math.round(num * 10) / 10
+      return `${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)}%`
+    }
+
+    function fmtQuotaAmount(value, unit) {
+      const num = Number(value)
+      if (!Number.isFinite(num)) return '—'
+      if (unit === 'USD' || unit === 'CNY') return fmtMoney(num, unit)
+      const text = num.toLocaleString('en-US', { maximumFractionDigits: 2 })
+      return unit === null || unit === undefined || unit === '' ? text : `${text} ${unit}`
+    }
+
+    function fmtQuotaTime(value) {
+      const ts = typeof value === 'number' ? value : Date.parse(typeof value === 'string' ? value : '')
+      if (!Number.isFinite(ts)) return '—'
+      const date = new Date(ts)
+      const options = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+      if (date.getFullYear() !== new Date().getFullYear()) options.year = 'numeric'
+      try {
+        return date.toLocaleString(undefined, options)
+      } catch {
+        return date.toLocaleString()
+      }
+    }
+
+    function quotaWindowFill(window) {
+      if (window === null || typeof window !== 'object' || window.unlimited === true || window.text === true) return null
+      if (Number.isFinite(window.remaining)) return Math.max(0, Math.min(100, window.remaining))
+      if (Number.isFinite(window.used)) return Math.max(0, Math.min(100, 100 - window.used))
+      return null
+    }
+
+    function quotaWindowValue(window, t) {
+      if (window.unlimited === true) return t('unlimited')
+      if (typeof window.display === 'string' && window.display !== '') return window.display
+      if (Number.isFinite(window.balance)) return fmtQuotaAmount(window.balance, window.unit)
+      if (Number.isFinite(window.remaining)) return `${t('remaining')} ${fmtQuotaPct(window.remaining)}`
+      if (Number.isFinite(window.used)) return `${t('used')} ${fmtQuotaPct(window.used)}`
+      if (Number.isFinite(window.amount) && Number.isFinite(window.limit)) {
+        return `${fmtQuotaAmount(window.amount, null)} / ${fmtQuotaAmount(window.limit, window.unit)}`
+      }
+      return '—'
+    }
+
+    function quotaWindowMeta(window, t) {
+      const items = []
+      if (Number.isFinite(window.remaining) && Number.isFinite(window.used)) {
+        items.push(`${t('used')} ${fmtQuotaPct(window.used)}`)
+      }
+      if (Number.isFinite(window.amount) && Number.isFinite(window.limit)) {
+        items.push(`${fmtQuotaAmount(window.amount, null)} / ${fmtQuotaAmount(window.limit, window.unit)}`)
+      }
+      if (typeof window.resetsAt === 'string' && window.resetsAt !== '') {
+        items.push(`${t('resetsAt')} ${fmtQuotaTime(window.resetsAt)}`)
+      }
+      return items
+    }
+
+    function quotaCardSummary(card, t) {
+      if (card === null || typeof card !== 'object') return null
+      const name = card.name || card.provider || t('quotaTitle')
+      const windows = Array.isArray(card.windows) ? card.windows : []
+      if (windows.length > 0) {
+        const withRemaining = windows.filter((window) => Number.isFinite(window.remaining))
+        const chosen = withRemaining.length > 0
+          ? withRemaining.reduce((best, window) => (window.remaining < best.remaining ? window : best))
+          : windows[0]
+        const label = [name, chosen.name].filter((part) => part !== '' && part !== null && part !== undefined).join(' · ')
+        const meta = quotaWindowMeta(chosen, t)
+        return {
+          label,
+          value: quotaWindowValue(chosen, t),
+          detail: meta.join(' · '),
+          tone: Number.isFinite(chosen.remaining) && chosen.remaining <= 10 ? 'bad' : undefined,
+        }
+      }
+      if (typeof card.balance === 'string' && card.balance !== '') {
+        return { label: name, value: card.balance, detail: '', tone: undefined }
+      }
+      if (card.error) {
+        return { label: name, value: t('quotaUnavailable'), detail: '', tone: 'bad' }
+      }
+      return null
     }
 
     function codeText(t, code) {
@@ -777,6 +1043,16 @@ window.__ModuleLoader__.load({
           } catch (error) {
             if (stopped || mine !== generation) return
             if (error !== null && typeof error === 'object' && error.name === 'AbortError') return
+            if (alive.current) {
+              setState((previous) => (previous.data === null && previous.failure === null
+                ? reducePayload(previous, {
+                    ok: false,
+                    code: 'network',
+                    error: error instanceof Error && error.message !== '' ? error.message : String(error),
+                    needsSetup: false,
+                  })
+                : previous))
+            }
             setLink(attempt === 0 ? 'connecting' : 'retrying')
             const delay = SSE_BACKOFF_MS[Math.min(attempt, SSE_BACKOFF_MS.length - 1)]
             attempt += 1
@@ -917,9 +1193,10 @@ window.__ModuleLoader__.load({
     }
 
     function SectionMetric(props) {
-      return h('div', { className: 'ub-stat' },
+      return h('div', { className: 'ub-stat', title: props.title },
         h('span', { className: 'ub-stat-label' }, props.label),
-        h('span', { className: 'ub-stat-value' }, props.value))
+        h('span', { className: 'ub-stat-value' }, props.value),
+        props.hint === undefined || props.hint === '' ? null : h('span', { className: 'ub-stat-hint' }, props.hint))
     }
 
     function SectionDetail(props) {
@@ -951,15 +1228,60 @@ window.__ModuleLoader__.load({
       const plugin = failure.plugin === true
       const code = typeof failure.code === 'string' ? failure.code : 'network'
       const reload = plugin || code === 'token_mismatch'
+      const missingMagpie = code === 'magpie_unavailable'
+      const setup = missingMagpie && failure.setup !== null && typeof failure.setup === 'object' ? failure.setup : {}
       const name = failure.provider !== null && typeof failure.provider === 'object' ? failure.provider.name : ''
-      const label = reload ? (plugin ? t('codeMissingCredentials') : t('codeTokenMismatch')) : codeText(t, code)
-      const detail = reload ? t('reloadPage') : (name === '' ? (label || t('codeNetwork')) : `${name} · ${label || t('codeNetwork')}`)
+      const title = missingMagpie ? t('magpieMissingTitle') : t('failedTitle')
+      const label = missingMagpie
+        ? (setup.installed === true ? t('magpieNotRunning') : t('magpieNotInstalled'))
+        : (reload ? (plugin ? t('codeMissingCredentials') : t('codeTokenMismatch')) : codeText(t, code))
+      const detail = missingMagpie
+        ? `${label} · ${t('magpieSetupShort')}`
+        : (reload ? t('reloadPage') : (name === '' ? (label || t('codeNetwork')) : `${name} · ${label || t('codeNetwork')}`))
       return h('div', { className: 'ub-section' },
         h('div', { className: 'ub-summary' },
           h('div', { className: 'ub-summary-main' },
-            h('span', { className: 'ub-summary-label' }, t('failedTitle')),
+            h('span', { className: 'ub-summary-label' }, title),
             h('span', { className: 'ub-summary-meta' }, detail)),
           h(SectionDetail, { t, expanded: props.expanded, onOpen: props.onOpen })))
+    }
+
+    function SectionQuotas(props) {
+      const t = props.t
+      const quotas = props.quotas
+      if (quotas === null || quotas === undefined) return null
+      const rows = []
+      if (quotas.ok === false) {
+        rows.push(h('div', { className: 'ub-quota-row', key: 'quota-error' },
+          h('span', { className: 'ub-quota-label' }, t('quotaUnavailable')),
+          h('span', { className: 'ub-quota-value', 'data-tone': 'bad' }, '—')))
+      } else {
+        const cards = Array.isArray(quotas.cards) ? quotas.cards : []
+        const summaries = []
+        cards.forEach((card, index) => {
+          const summary = quotaCardSummary(card, t)
+          if (summary === null) return
+          const windows = Array.isArray(card.windows) ? card.windows : []
+          const usable = (typeof card.balance === 'string' && card.balance !== '') || windows.length > 0
+          summaries.push({ card, index, summary, usable })
+        })
+        const visible = summaries.some((item) => item.usable)
+          ? summaries.filter((item) => item.usable)
+          : summaries
+        for (const { index, summary } of visible) {
+          rows.push(h('div', {
+            className: 'ub-quota-row',
+            key: index,
+            title: summary.detail === '' ? summary.label : `${summary.label} · ${summary.detail}`,
+          },
+            h('span', { className: 'ub-quota-label' }, summary.label),
+            h('span', { className: 'ub-quota-value', 'data-tone': summary.tone }, summary.value)))
+        }
+      }
+      if (rows.length === 0) return null
+      return h('div', { className: 'ub-quotas' },
+        h('div', { className: 'ub-quotas-head' }, t('quotaTitle')),
+        rows)
     }
 
     function SectionBody(props) {
@@ -983,8 +1305,43 @@ window.__ModuleLoader__.load({
       const successRate = hourly
         ? (Number.isFinite(Number(win.errorRate)) ? 1 - Number(win.errorRate) : null)
         : (Number.isFinite(Number(today.errorRate)) ? 1 - Number(today.errorRate) : null)
-      const tps = fmtTps(win.tps)
-      const tpsText = tps === '—' ? tps : `${tps} ${t('tokensPerSecond')}`
+      const speeds = Array.isArray(data.speeds) ? data.speeds : []
+      // speeds 已按请求数降序：主模型的中位数才是面板默认要展示的“模型速度”。
+      const primary = speeds[0] ?? null
+      const primaryName = primary ? (primary.name || primary.model || '') : ''
+      const speedMin = Number.isFinite(Number(data.speedMin)) && Number(data.speedMin) > 0 ? Number(data.speedMin) : 100
+      const speedFilter = `${t('medianHint')} · ≥${speedMin} token`
+      const speedTitle = primaryName === '' ? speedFilter : `${primaryName} · ${speedFilter}`
+      const link = typeof props.link === 'string' ? props.link : 'live'
+      const linkLabel = link === 'live'
+        ? ''
+        : (link === 'off' ? t('disconnected') : (link === 'retrying' ? t('reconnecting') : t('connecting')))
+      const updatedText = linkLabel === ''
+        ? `${t('updated')} ${fmtClockSeconds(data.generatedAt)}`
+        : `${linkLabel} · ${t('lastUpdated')} ${fmtClockSeconds(data.generatedAt)}`
+      const ttftMetric = primary !== null && primary !== undefined
+        && primary.ttftMs !== null && primary.ttftMs !== undefined
+        && Number.isFinite(Number(primary.ttftMs)) && Number(primary.ttftMs) > 0
+        ? {
+            label: t('ttftMedian'),
+            value: fmtMs(primary.ttftMs),
+            hint: Number.isFinite(Number(win.ttftMs)) && Number(win.ttftMs) > 0 ? `${t('todayAvg')} ${fmtMs(win.ttftMs)}` : undefined,
+            title: speedTitle,
+          }
+        : { label: t('ttftAvg'), value: fmtMs(win.ttftMs) }
+      const tpsMedian = primary !== null && primary !== undefined && Number.isFinite(Number(primary.tps)) && Number(primary.tps) > 0
+      const tpsText = (() => {
+        const value = fmtTps(tpsMedian ? primary.tps : win.tps)
+        return value === '—' ? value : `${value} ${t('tokensPerSecond')}`
+      })()
+      const speedMetric = tpsMedian
+        ? {
+            label: t('outputSpeedMedian'),
+            value: tpsText,
+            hint: Number.isFinite(Number(win.tps)) ? `${t('todayAvg')} ${fmtTps(win.tps)} ${t('tokensPerSecond')}` : undefined,
+            title: speedTitle,
+          }
+        : { label: t('outputSpeed'), value: tpsText }
       return h('div', { className: 'ub-section' },
         h('div', { className: 'ub-summary' },
           h('div', { className: 'ub-summary-main' },
@@ -992,22 +1349,28 @@ window.__ModuleLoader__.load({
             h('span', { className: 'ub-summary-value' }, fmtMoney(today.cost, unit)),
             h('span', {
               className: 'ub-summary-meta',
-              'data-tone': successRate !== null && successRate < 0.98 ? 'bad' : undefined,
-            }, `${t('successRate')} ${successRate === null ? '—' : fmtPct(successRate)}`)),
+              'data-tone': successRate !== null && successRate < 0.98 ? 'bad' : (linkLabel === '' ? undefined : 'muted'),
+            }, `${t('successRate')} ${successRate === null ? '—' : fmtPct(successRate)} · ${updatedText}`)),
           h(SectionDetail, { t, expanded, onOpen: props.onDetails })),
         h('div', { className: 'ub-stats' },
-          h(SectionMetric, { label: t('ttftAvg'), value: fmtMs(win.ttftMs) }),
-          h(SectionMetric, { label: t('outputSpeed'), value: tpsText }),
+          primary === null
+            ? null
+            : h('div', { className: 'ub-speed-source' }, `${t('modelSpeed')} · ${primaryName}`),
+          h(SectionMetric, ttftMetric),
+          h(SectionMetric, speedMetric),
           h(SectionMetric, { label: t('tokensToday'), value: fmtTokens(today.tokens) }),
           h(SectionMetric, { label: t('requestsToday'), value: fmtCount(today.requests) }),
           h(SectionMetric, { label: t('day7'), value: fmtMoney(last7?.cost, unit) }),
-          h(SectionMetric, { label: t('day30'), value: fmtMoney(last30?.cost, unit) })))
+          h(SectionMetric, { label: t('day30'), value: fmtMoney(last30?.cost, unit) })),
+        h(SectionQuotas, { quotas: data.quotas, t }))
     }
 
     /* ------------------------------------------------------------------ 弹窗区块 */
 
     function Panel(props) {
-      return h('section', { className: 'ubd-panel' }, props.children)
+      return h('section', {
+        className: `ubd-panel${typeof props.className === 'string' && props.className !== '' ? ` ${props.className}` : ''}`,
+      }, props.children)
     }
 
     function PanelHead(props) {
@@ -1134,6 +1497,32 @@ window.__ModuleLoader__.load({
             h('span', { className: 'ubd-model-cost' }, fmtMoney(item.cost, unit))))))
     }
 
+    /** 模型速度：直接展示 Magpie 的 speeds（成功回复中位，排除失败/取消/短回复）。 */
+    function ModelSpeeds(props) {
+      const speeds = Array.isArray(props.speeds) ? props.speeds : []
+      if (speeds.length === 0) return null
+      const min = Number.isFinite(Number(props.speedMin)) && Number(props.speedMin) > 0 ? Number(props.speedMin) : 100
+      return h(React.Fragment, null,
+        h(PanelHead, { title: props.t('modelSpeed'), meta: `${props.t('medianHint')} · ≥${min} token` }),
+        h('div', { className: 'ubd-speeds' },
+          h('div', { className: 'ubd-speed ubd-speed-head' },
+            h('span', { className: 'ubd-speed-name' }, props.t('modelLabel')),
+            h('span', null, props.t('speed')),
+            h('span', null, props.t('ttft')),
+            h('span', null, props.t('duration')),
+            h('span', null, props.t('requests'))),
+          speeds.slice(0, 8).map((row, index) => h('div', {
+            className: 'ubd-speed',
+            key: `${row.model || row.name || 'model'}-${row.provider || ''}-${index}`,
+            title: row.providerName !== '' ? `${row.name || row.model} · ${row.providerName}` : (row.name || row.model || undefined),
+          },
+            h('span', { className: 'ubd-speed-name' }, row.name || row.model || '—'),
+            h('span', null, Number.isFinite(Number(row.tps)) && Number(row.tps) > 0 ? `${fmtTps(row.tps)} t/s` : '—'),
+            h('span', null, fmtMs(row.ttftMs)),
+            h('span', null, fmtMs(row.totalMs)),
+            h('span', null, fmtCount(row.requests))))))
+    }
+
     function Recent(props) {
       const list = Array.isArray(props.recent) ? props.recent : []
       const unit = props.unit
@@ -1188,9 +1577,70 @@ window.__ModuleLoader__.load({
     }
 
     function Health(props) {
-      return h('span', { className: 'ubd-health-item' },
+      return h('span', { className: 'ubd-health-item', title: props.title },
         h('span', { className: 'ubd-health-label' }, props.label),
         h('span', { className: 'ubd-health-value', 'data-tone': props.tone }, props.value))
+    }
+
+    function QuotaWindowRow(props) {
+      const t = props.t
+      const window = props.window
+      const fill = quotaWindowFill(window)
+      const meta = quotaWindowMeta(window, t)
+      return h('div', { className: 'ubd-quota-window' },
+        h('div', { className: 'ubd-quota-window-head' },
+          h('span', { className: 'ubd-quota-window-name' }, window.name || t('quotaTitle')),
+          h('span', { className: 'ubd-quota-window-value' }, quotaWindowValue(window, t))),
+        fill === null ? null : h('div', { className: 'ubd-quota-bar' },
+          h('span', {
+            className: 'ubd-quota-fill',
+            'data-tone': fill <= 10 ? 'bad' : undefined,
+            style: { width: `${fill}%` },
+          })),
+        meta.length === 0 ? null : h('div', { className: 'ubd-quota-window-meta' },
+          meta.map((text, index) => h('span', { key: index }, text))))
+    }
+
+    function QuotaCard(props) {
+      const t = props.t
+      const card = props.card
+      const windows = Array.isArray(card.windows) ? card.windows : []
+      return h('section', { className: 'ubd-quota-card' },
+        h('div', { className: 'ubd-quota-head' },
+          h('span', { className: 'ubd-quota-name', title: card.name || card.provider || '' }, card.name || card.provider || '—'),
+          card.plan ? h('span', { className: 'ubd-quota-plan' }, card.plan) : null),
+        card.user ? h('div', { className: 'ubd-quota-user', title: card.user }, card.user) : null,
+        card.balance ? h('div', { className: 'ubd-quota-balance' }, card.balance) : null,
+        windows.map((window, index) => h(QuotaWindowRow, { key: `${window.name || 'window'}-${index}`, window, t })),
+        card.error ? h('div', { className: 'ubd-quota-error' }, card.error) : null,
+        card.readAt ? h('div', { className: 'ubd-quota-updated' }, `${t('updated')} ${fmtQuotaTime(card.readAt)}`) : null)
+    }
+
+    function QuotaPanel(props) {
+      const t = props.t
+      const quotas = props.quotas
+      if (quotas === null || quotas === undefined) return null
+      const cards = Array.isArray(quotas.cards) ? quotas.cards : []
+      const readTimes = cards
+        .map((card) => Date.parse(typeof card.readAt === 'string' ? card.readAt : ''))
+        .filter((time) => Number.isFinite(time))
+      const updated = readTimes.length > 0 ? Math.max(...readTimes) : null
+      return h('div', { className: 'ubd-quotas-section' },
+        h(PanelHead, {
+          title: t('quotaTitle'),
+          meta: updated === null ? '' : `${t('updated')} ${fmtQuotaTime(updated)}`,
+        }),
+        quotas.ok === false
+          ? h('div', { className: 'ubd-quota-error' },
+              quotas.error ? `${t('quotaUnavailable')} · ${quotas.error}` : t('quotaUnavailable'))
+          : cards.length === 0
+            ? h('div', { className: 'ubd-quota-empty' }, t('quotaEmpty'))
+            : h('div', { className: 'ubd-quotas' },
+                cards.map((card, index) => h(QuotaCard, {
+                  key: `${card.provider || 'provider'}-${card.pin || index}`,
+                  card,
+                  t,
+                }))))
     }
 
     /* ------------------------------------------------------------------ 供应商切换 */
@@ -1232,6 +1682,13 @@ window.__ModuleLoader__.load({
 
     /* ------------------------------------------------------------------ 失效视图 */
 
+    /** 首次取数尚未返回：弹窗不能把「还没有数据」误画成失败。 */
+    function LoadingView(props) {
+      return h('div', { className: 'ubd-fail' },
+        h('div', { className: 'ubd-fail-inner' },
+          h('div', { className: 'ubd-fail-title' }, props.t('loading'))))
+    }
+
     /**
      * 失效视图：居中一屏说清「哪里坏了 / 现在能做什么」。
      * 令牌失配与缺凭据都给出直接动作（刷新页面 / 补令牌 / 切换），不需要用户自己猜。
@@ -1242,41 +1699,101 @@ window.__ModuleLoader__.load({
       const plugin = failure.plugin === true
       const code = typeof failure.code === 'string' ? failure.code : 'network'
       const reload = plugin || code === 'token_mismatch'
-      const setup = isSetupCode(code) && !plugin && !reload
-      const [copied, setCopied] = useState(false)
+      const needsSetup = isSetupCode(code) && !plugin && !reload
+      const missingMagpie = code === 'magpie_unavailable'
+      const setupInfo = missingMagpie && failure.setup !== null && typeof failure.setup === 'object' ? failure.setup : null
+      const [copied, setCopied] = useState('')
 
-      const copyError = () => {
-        const text = typeof failure.error === 'string' ? failure.error : ''
+      const copyText = (text, key) => {
         if (text === '' || typeof navigator === 'undefined' || navigator.clipboard === undefined) return
-        navigator.clipboard.writeText(text).then(() => setCopied(true)).catch(() => {})
+        navigator.clipboard.writeText(text).then(() => setCopied(key)).catch(() => {})
       }
+      const copyError = () => copyText(typeof failure.error === 'string' ? failure.error : '', 'error')
 
-      const title = reload
-        ? (plugin ? t('tokenMissing') : t('codeTokenMismatch'))
-        : t('failedTitle')
+      const title = missingMagpie
+        ? t('magpieMissingTitle')
+        : (reload ? (plugin ? t('tokenMissing') : t('codeTokenMismatch')) : t('failedTitle'))
       const body = reload
         ? ''
         : (typeof failure.error === 'string' ? failure.error.trim() : '')
-      const hint = reload
-        ? t('reloadHint')
-        : (setup ? t('failedHintSetup') : t('failedHintRetry'))
+      const hint = missingMagpie
+        ? t('magpieSetupHint')
+        : (reload ? t('reloadHint') : (needsSetup ? t('failedHintSetup') : t('failedHintRetry')))
+      const baseUrl = typeof setupInfo?.baseUrl === 'string' && setupInfo.baseUrl !== '' ? setupInfo.baseUrl : 'http://127.0.0.1:3425'
+      const keyRef = typeof setupInfo?.keyRef === 'string' && setupInfo.keyRef !== '' ? setupInfo.keyRef : 'MAGPIE_GATEWAY_KEY'
+      const installCommand = typeof setupInfo?.installCommand === 'string' && setupInfo.installCommand !== ''
+        ? setupInfo.installCommand
+        : 'curl -fsSL https://usemagpie.ai/install.sh | sh'
+      const startCommand = typeof setupInfo?.startCommand === 'string' && setupInfo.startCommand !== '' ? setupInfo.startCommand : 'magpie serve'
+      const docsUrl = typeof setupInfo?.docsUrl === 'string' && setupInfo.docsUrl !== '' ? setupInfo.docsUrl : 'https://usemagpie.ai/docs/start'
+      const installed = setupInfo !== null && setupInfo.installed === true
+      const configText = `providers:\n  - id: magpie\n    kind: magpie\n    baseUrl: ${baseUrl}\n    keyRef: ${keyRef}`
+      const commandBlock = (text, key) => h('div', { className: 'ubd-setup-code-row' },
+        h('code', { className: 'ubd-setup-code' }, text),
+        h('button', {
+          className: 'ubd-copy',
+          type: 'button',
+          'aria-label': t('copy'),
+          title: t('copy'),
+          onClick: () => copyText(text, key),
+        }, copied === key ? t('copied') : t('copy')))
+      const retryLabel = missingMagpie ? (installed ? t('recheck') : t('retryAfterSetup')) : t('retry')
+      const retryPrimary = reload ? 'false' : (missingMagpie ? 'false' : 'true')
+      const setupBlock = setupInfo === null
+        ? null
+        : h('div', { className: 'ubd-setup' },
+            h('div', { className: 'ubd-setup-head' },
+              h('div', { className: 'ubd-setup-title' }, t('magpieSetupTitle')),
+              h('a', {
+                className: 'ubd-setup-link',
+                href: docsUrl,
+                target: '_blank',
+                rel: 'noreferrer noopener',
+              }, t('setupDocs'))),
+            h('ol', { className: 'ubd-setup-steps' },
+              installed
+                ? null
+                : h('li', { className: 'ubd-setup-step' },
+                    h('span', null, t('setupInstall')),
+                    commandBlock(installCommand, 'install')),
+              h('li', { className: 'ubd-setup-step' },
+                h('span', null, t('setupStart')),
+                commandBlock(startCommand, 'start')),
+              h('li', { className: 'ubd-setup-step' },
+                h('span', null, t('setupGateway')),
+                h('span', { className: 'ubd-setup-value' }, h('code', null, baseUrl))),
+              h('li', { className: 'ubd-setup-step' },
+                h('span', null, `${t('setupKey')}（${t('setupKeyHint')}）`),
+                h('span', { className: 'ubd-setup-value' }, h('code', null, keyRef)))),
+            h('div', { className: 'ubd-setup-step' }, t('setupConfig')),
+            h('pre', { className: 'ubd-setup-config' }, configText),
+            h('div', { className: 'ubd-setup-foot' },
+              h('button', {
+                className: 'ubd-action',
+                type: 'button',
+                onClick: () => copyText(configText, 'config'),
+              }, copied === 'config' ? t('copied') : t('copyConfig'))))
 
       return h('div', { className: 'ubd-fail' },
         h('div', { className: 'ubd-fail-inner' },
           h('span', { className: 'ubd-fail-icon' }, h(IconAlert)),
           h('div', { className: 'ubd-fail-title' }, title),
-          reload || plugin ? null : h('span', { className: 'ubd-pill', 'data-ok': 'false' }, codeText(t, code) || code),
+          reload || plugin ? null : h('span', { className: 'ubd-pill', 'data-ok': 'false' },
+            missingMagpie
+              ? (installed ? t('magpieNotRunning') : t('magpieNotInstalled'))
+              : (codeText(t, code) || code)),
           body === '' ? null : h('div', { className: 'ubd-fail-msg' }, body),
           h('div', { className: 'ubd-fail-hint' }, hint),
+          setupBlock,
 
           h('div', { className: 'ubd-fail-actions' },
             h('button', {
               className: 'ubd-action',
               type: 'button',
-              'data-primary': reload ? 'false' : 'true',
+              'data-primary': retryPrimary,
               disabled: props.pending !== null,
               onClick: () => props.onRetry(),
-            }, t('retry')),
+            }, retryLabel),
             reload
               ? h('button', {
                   className: 'ubd-action',
@@ -1291,7 +1808,7 @@ window.__ModuleLoader__.load({
               className: 'ubd-action',
               type: 'button',
               onClick: copyError,
-            }, copied ? t('copied') : t('copyError'))),
+            }, copied === 'error' ? t('copied') : t('copyError'))),
 
           props.switchError === null || props.switchError === undefined
             ? null
@@ -1341,13 +1858,21 @@ window.__ModuleLoader__.load({
       const successRate = hourly
         ? (Number.isFinite(Number(win.errorRate)) ? 1 - Number(win.errorRate) : null)
         : (Number.isFinite(Number(today.errorRate)) ? 1 - Number(today.errorRate) : null)
+      const speeds = Array.isArray(data?.speeds) ? data.speeds : []
+      const primary = speeds[0] ?? null
+      const speedMin = Number.isFinite(Number(data?.speedMin)) && Number(data.speedMin) > 0 ? Number(data.speedMin) : 100
 
       const healthItems = throughput
         ? [
             { label: t('errorRate'), value: fmtPct(win.errorRate, 2), tone: Number(win.errors) > 0 ? 'bad' : undefined },
-            { label: 'p50', value: `${fmtTps(win.tpsP50)} t/s` },
-            { label: t('ttft'), value: fmtMs(win.ttftMs) },
-            { label: t('throughput'), value: `${fmtTps(win.tps)} t/s` },
+            primary !== null && primary.ttftMs !== null && primary.ttftMs !== undefined && Number(primary.ttftMs) > 0
+              ? { label: t('ttftMedian'), value: fmtMs(primary.ttftMs), title: `${primary.name || primary.model} · ${t('medianHint')}` }
+              : { label: t('ttft'), value: fmtMs(win.ttftMs) },
+            { label: t('ttftAvgToday'), value: fmtMs(win.ttftMs) },
+            primary !== null && primary.tps !== null && primary.tps !== undefined && Number(primary.tps) > 0
+              ? { label: t('outputSpeedMedian'), value: `${fmtTps(primary.tps)} t/s`, title: `${primary.name || primary.model} · ${t('medianHint')}` }
+              : { label: t('outputSpeed'), value: `${fmtTps(win.tps)} t/s` },
+            { label: t('outputSpeedAvg'), value: `${fmtTps(win.tps)} t/s` },
             { label: t('requestsTotal'), value: fmtCount(win.requests) },
           ]
         : [
@@ -1370,8 +1895,16 @@ window.__ModuleLoader__.load({
       if (heatmap) rightPanels.push(h(Panel, { key: 'heat' }, h(Heatmap, { heat: data.heat, unit, t })))
 
       const columns = rightPanels.length === 0 ? 1 : 2
+      const quotas = data?.quotas ?? null
+      const switchFailed = typeof props.switchError === 'string' && props.switchError !== ''
+      const speedsPanel = speeds.length === 0
+        ? null
+        : h(Panel, { key: 'speeds', className: 'ubd-span' }, h(ModelSpeeds, { speeds, speedMin, t }))
 
       return h(React.Fragment, null,
+        switchFailed
+          ? h('div', { className: 'ubd-inline-error', role: 'alert' }, `${t('switchFailed')} · ${props.switchError}`)
+          : null,
         h('div', { className: 'ubd-hero' },
           h('div', { className: 'ubd-hero-main' },
             h('div', { className: 'ubd-hero-label' }, t('today')),
@@ -1389,8 +1922,16 @@ window.__ModuleLoader__.load({
                   ? `${t('cumulative')} ${fmtMoney(account.used, unit)}`
                   : `${t('requestsToday')} ${fmtCount(today.requests)}`)))),
         h('div', { className: 'ubd-health' },
-          healthItems.map((item, index) => h(Health, { key: `${item.label}-${index}`, label: item.label, value: item.value, tone: item.tone }))),
+          healthItems.map((item, index) => h(Health, {
+            key: `${item.label}-${index}`,
+            label: item.label,
+            value: item.value,
+            tone: item.tone,
+            title: item.title,
+          }))),
         h('div', { className: 'ubd-body', 'data-cols': String(columns) },
+          quotas === null ? null : h(QuotaPanel, { quotas, t }),
+          speedsPanel,
           h('div', { className: 'ubd-col' }, leftPanels),
           rightPanels.length === 0 ? null : h('div', { className: 'ubd-col' }, rightPanels)))
     }
@@ -1476,7 +2017,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'ubd-head-main' },
               h('span', { className: 'ubd-sub' },
                 site === '' ? '' : `${site} · `,
-                props.data !== null ? `${t('updated')} ${fmtClock(props.data.generatedAt)} · ` : '',
+                props.data !== null ? `${t('updated')} ${fmtClockSeconds(props.data.generatedAt)} · ` : '',
                 h('span', { className: 'ubd-live', 'data-live': props.link, title: t('liveHint') }, linkLabel))),
             h(ProviderSwitch, {
               providers,
@@ -1503,15 +2044,17 @@ window.__ModuleLoader__.load({
                 onClick: props.onClose,
               }, h(IconClose)))),
           props.data === null
-            ? h(FailureView, {
+            ? (props.failure === null || props.failure === undefined
+                ? h(LoadingView, { t })
+                : h(FailureView, {
                 failure: props.failure,
                 providers,
                 pending: props.pending,
                 switchError: props.switchError,
                 onRetry: props.refresh,
                 t,
-              })
-            : h(DialogContent, { data: props.data, t }),
+              }))
+            : h(DialogContent, { data: props.data, t, switchError: props.switchError }),
           props.data === null || notes === '' ? null : h('footer', { className: 'ubd-foot' }, notes)),
       )
       if (createPortal === null || typeof document === 'undefined') return node
@@ -1534,6 +2077,7 @@ window.__ModuleLoader__.load({
         h(SectionBody, {
           data: summary.data,
           failure: summary.failure,
+          link: summary.link,
           t,
           expanded: open,
           onDetails: openDialog,
@@ -1563,11 +2107,13 @@ window.__ModuleLoader__.load({
         Dialog,
         DialogContent,
         FailureView,
+        LoadingView,
         ProviderSwitch,
         PeriodRows,
         HourBars,
         Heatmap,
         Models,
+        ModelSpeeds,
         Recent,
         WeekSpark,
         QuotaRing,
@@ -1576,7 +2122,7 @@ window.__ModuleLoader__.load({
         codeText,
         errorText,
         copy: { zh: ZH, en: EN },
-        formatters: { fmtMoney, fmtTokens, fmtCount, fmtTps, fmtMs, fmtPct },
+        formatters: { fmtMoney, fmtTokens, fmtCount, fmtTps, fmtMs, fmtPct, fmtClockSeconds },
         sse: { parseSseBlock, createSseParser },
       },
       apply(ctx) {

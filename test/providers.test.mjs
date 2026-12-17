@@ -104,6 +104,19 @@ const MAGPIE_REQUESTS = {
   period: 'today',
   offset: 0,
   total: 2,
+  speed_min: 100,
+  speeds: [
+    {
+      model: 'deepseek-flash',
+      name: 'deepseek-flash',
+      provider: 'qzsy',
+      provider_name: 'qzsy',
+      requests: 8,
+      tps: 180,
+      ttft_ms: 450,
+      ms: 3_200,
+    },
+  ],
   rows: [
     {
       route_id: 11,
@@ -139,11 +152,35 @@ const MAGPIE_REQUESTS = {
   ],
 }
 
-test('magpie：USD 口径、周期/模型/最近请求/吞吐，没有余额与小时热力', async () => {
+const MAGPIE_QUOTAS = {
+  object: 'list',
+  data: [
+    {
+      provider: 'qwen-token-plan',
+      name: 'Qwen Token Plan',
+      kind: 'plan',
+      plan: 'Token Plan',
+      windows: [{ name: 'Month', used: 5.9, remaining: 94.1, resetsAt: '2027-01-17T00:00:00+08:00' }],
+      readAt: '2026-11-19T13:50:00+08:00',
+      pin: 'qwen-token-plan/abc',
+    },
+    {
+      provider: 'qzsy',
+      name: 'qzsy',
+      kind: 'balance',
+      windows: [],
+      error: 'no quota card',
+      pin: 'qzsy/def',
+    },
+  ],
+}
+
+test('magpie：USD 口径、周期/模型/最近请求/吞吐与额度卡，没有小时热力', async () => {
   const stub = stubFetch({
     '/v1/magpie/usage?period=today': MAGPIE_TODAY,
     '/v1/magpie/usage?period=30d': MAGPIE_MONTH,
     '/v1/magpie/usage/requests': MAGPIE_REQUESTS,
+    '/v1/magpie/quotas': MAGPIE_QUOTAS,
   })
   try {
     const provider = createMagpie({
@@ -159,7 +196,7 @@ test('magpie：USD 口径、周期/模型/最近请求/吞吐，没有余额与�
     const snapshot = await provider.fetchSnapshot({ now: AT })
 
     assert.equal(snapshot.unit, 'USD')
-    assert.deepEqual([...snapshot.caps], ['daily', 'models', 'recent', 'throughput', 'periods'])
+    assert.deepEqual([...snapshot.caps], ['daily', 'models', 'recent', 'throughput', 'periods', 'quotas'])
     assert.equal(snapshot.provider.baseUrl, 'http://127.0.0.1:3425')
     assert.equal(snapshot.timeZone, TZ)
     assert.equal(snapshot.generatedAt, AT)
@@ -192,8 +229,17 @@ test('magpie：USD 口径、周期/模型/最近请求/吞吐，没有余额与�
     // 吞吐：decode_out / decode_ms；p50 从最近请求算。
     assert.equal(snapshot.window.tps, 160)
     assert.ok(Math.abs(snapshot.window.tpsP50 - 200 / 1.5) < 1e-9)
-    assert.equal(snapshot.window.ttftMs, 500)
+    // ttftMs 是今日计时请求的真实平均值：900ms / 9；最近 100 条的中位另存。
+    assert.equal(snapshot.window.ttftMs, 100)
+    assert.equal(snapshot.window.ttftP50Ms, 500)
     assert.equal(snapshot.window.requests, 10)
+    assert.equal(snapshot.speedMin, 100)
+    assert.equal(snapshot.speeds.length, 1)
+    assert.equal(snapshot.speeds[0].name, 'deepseek-flash')
+    assert.equal(snapshot.speeds[0].requests, 8)
+    assert.equal(snapshot.speeds[0].tps, 180)
+    assert.equal(snapshot.speeds[0].ttftMs, 450)
+    assert.equal(snapshot.speeds[0].totalMs, 3_200)
 
     assert.equal(snapshot.models[0].model, 'DeepSeek V4.1 Flash')
     assert.equal(snapshot.models[0].requests, 40)
@@ -206,11 +252,17 @@ test('magpie：USD 口径、周期/模型/最近请求/吞吐，没有余额与�
     assert.equal(snapshot.recent[1].ok, false)
     assert.equal(snapshot.recent[1].totalMs, null)
 
-    assert.deepEqual(stub.seen, [
+    assert.equal(snapshot.quotas.ok, true)
+    assert.equal(snapshot.quotas.cards.length, 2)
+    assert.equal(snapshot.quotas.cards[0].name, 'Qwen Token Plan')
+    assert.equal(snapshot.quotas.cards[0].windows[0].remaining, 94.1)
+    assert.equal(snapshot.quotas.cards[1].error, 'no quota card')
+    assert.deepEqual([...stub.seen].sort(), [
+      'http://127.0.0.1:3425/v1/magpie/quotas?kept=1&holds=0',
       'http://127.0.0.1:3425/v1/magpie/usage?period=today',
       'http://127.0.0.1:3425/v1/magpie/usage?period=30d',
       'http://127.0.0.1:3425/v1/magpie/usage/requests?period=today&limit=100',
-    ])
+    ].sort())
   } finally {
     stub.restore()
   }
@@ -248,8 +300,32 @@ test('magpie：probe 只读 today 并返回能力', async () => {
     })
     assert.deepEqual(await provider.probe(), {
       ok: true,
-      caps: ['daily', 'models', 'recent', 'throughput', 'periods'],
+      caps: ['daily', 'models', 'recent', 'throughput', 'periods', 'quotas'],
     })
+  } finally {
+    stub.restore()
+  }
+})
+
+test('magpie：额度接口失败不拖累用量快照', async () => {
+  const stub = stubFetch({
+    '/v1/magpie/usage?period=today': MAGPIE_TODAY,
+    '/v1/magpie/usage?period=30d': MAGPIE_MONTH,
+    '/v1/magpie/usage/requests': MAGPIE_REQUESTS,
+    '/v1/magpie/quotas': { __status: 403, error: { message: 'gateway key held' } },
+  })
+  try {
+    const provider = createMagpie({
+      provider: { id: 'magpie', kind: 'magpie', name: 'Magpie', baseUrl: 'http://127.0.0.1:3425' },
+      secrets: { apiKey: 'magpie-key' },
+      timeZone: TZ,
+    })
+    const snapshot = await provider.fetchSnapshot({ now: AT })
+    assert.equal(snapshot.ok, true)
+    assert.equal(snapshot.today.cost, 1.25)
+    assert.equal(snapshot.quotas.ok, false)
+    assert.equal(snapshot.quotas.code, 'forbidden')
+    assert.deepEqual(snapshot.quotas.cards, [])
   } finally {
     stub.restore()
   }

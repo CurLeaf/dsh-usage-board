@@ -15,14 +15,14 @@
 #     baseUrl       Magpie 网关地址（根地址或带 /v1 均可）
 #     keyRef        网关密钥的凭据名，默认 MAGPIE_GATEWAY_KEY
 #   defaultProvider 没存过选择时用哪个
-#   refreshMs      刷新间隔（最小 60s）
+#   refreshMs      刷新间隔（最小 5s，默认 5s；只在有面板订阅时刷新）
 #   timeZone       切日/展示用的 IANA 时区
 #   dataDir        选择与页面令牌持久化目录，默认 $DSH_HOME/usage-board
 - insert:
     - id: usage-board
       name: '@qzsy/dsh-usage-board'
       config:
-        refreshMs: 300000
+        refreshMs: 5000
         defaultProvider: magpie
         providers:
           - id: magpie

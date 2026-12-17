@@ -97,12 +97,13 @@ const MAGPIE_SNAPSHOT = {
   ok: true,
   provider: { id: 'magpie', kind: 'magpie', name: 'Magpie', baseUrl: 'http://127.0.0.1:3425' },
   unit: 'USD',
-  caps: ['daily', 'models', 'recent', 'throughput', 'periods'],
+  caps: ['daily', 'models', 'recent', 'throughput', 'periods', 'quotas'],
   timeZone: 'Asia/Shanghai',
   generatedAt: Date.now(),
   account: { used: 30, requestCount: 60 },
   today: { date: '2026-11-19', cost: 1.25, requests: 10, errors: 1, errorRate: 0.1, tokens: 1_500, tokensIn: 1_000, tokensOut: 400 },
-  window: { from: 0, to: 1, cost: 1.25, requests: 10, errors: 1, errorRate: 0.1, tokens: 1_500, tps: 160, tpsP50: 133.33, ttftMs: 500 },
+  window: { from: 0, to: 1, cost: 1.25, requests: 10, errors: 1, errorRate: 0.1, tokens: 1_500, tps: 160, tpsP50: 133.33, ttftMs: 1_000 },
+  speeds: [{ model: 'deepseek-flash', name: 'deepseek-flash', provider: 'qzsy', providerName: 'qzsy', requests: 8, tps: 180, ttftMs: 500, totalMs: 3_200 }],
   days: Array.from({ length: 7 }, (_, index) => ({ date: `2026-11-1${index + 3}`, label: `11-1${index + 3}`, cost: 1, requests: 2, tokens: 15 })),
   periods: [
     { key: 'today', label: '今日', cost: 1.25, requests: 10, tokens: 1_500, errorRate: 0.1, to: '2026-11-19' },
@@ -111,6 +112,35 @@ const MAGPIE_SNAPSHOT = {
   ],
   models: [{ model: 'DeepSeek V4.1 Flash', requests: 40, cost: 20, tokens: 6_000 }],
   recent: [{ id: 11, t: 1, timeLabel: '13:49:00', model: 'deepseek-flash', ok: true, stream: true, tps: 133.33, ttftMs: 500, totalMs: 2_000, cost: 0.1, tokens: 350 }],
+  quotas: {
+    ok: true,
+    cards: [
+      {
+        provider: 'qwen-token-plan',
+        name: 'Qwen Token Plan',
+        kind: 'plan',
+        plan: 'Token Plan',
+        windows: [{ name: 'Month', used: 5.9, remaining: 94.1, resetsAt: '2027-01-17T00:00:00+08:00' }],
+        balance: null,
+        user: null,
+        error: null,
+        readAt: '2026-11-19T13:50:00+08:00',
+        pin: 'qwen-token-plan/abc',
+      },
+      {
+        provider: 'qzsy',
+        name: 'qzsy',
+        kind: 'balance',
+        plan: '',
+        windows: [],
+        balance: null,
+        user: null,
+        error: 'no quota card',
+        readAt: null,
+        pin: 'qzsy/def',
+      },
+    ],
+  },
   notes: ['本机 Magpie 网关 · 金额为 USD'],
   site: { baseUrl: 'http://127.0.0.1:3425' },
 }
@@ -165,7 +195,7 @@ test('金额按 unit 格式化，不做汇率换算', () => {
   assert.equal(fmtMoney(undefined, 'USD'), '—')
 })
 
-test('magpie 分节：摘要与两列指标展示今日、周期、首字与输出速度', () => {
+test('magpie 分节：摘要、指标与额度卡展示今日、周期、首字、输出速度与余额', () => {
   const { module } = face()
   let opened = 0
   const tree = module.testing.SectionBody({
@@ -185,14 +215,27 @@ test('magpie 分节：摘要与两列指标展示今日、周期、首字与输�
   assert.match(text, /successRate/)
   assert.match(text, /tokensToday/)
   assert.match(text, /details/)
-  assert.match(text, /ttftAvg/)
+  assert.match(text, /ttftMedian/)
   assert.match(text, /500ms/)
-  assert.match(text, /outputSpeed/)
+  assert.match(text, /todayAvg/)
+  assert.match(text, /1\.00s/)
+  assert.match(text, /outputSpeedMedian/)
+  assert.match(text, /180 tokensPerSecond/)
   assert.match(text, /160 tokensPerSecond/)
+  assert.match(text, /updated/)
+  assert.match(text, /modelSpeed/)
+  assert.match(text, /deepseek-flash/)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ub-speed-source').length, 1)
   assert.match(text, /90%/)
+  assert.match(text, /quotaTitle/)
+  assert.match(text, /Qwen Token Plan · Month/)
+  assert.match(text, /remaining/)
+  assert.match(text, /94\.1%/)
   assert.doesNotMatch(text, /balance/)
   const metrics = findAll(tree, (node) => node.props?.className === 'ub-stat')
   assert.equal(metrics.length, 6)
+  const quotaRows = findAll(tree, (node) => node.props?.className === 'ub-quota-row')
+  assert.equal(quotaRows.length, 1)
   const detail = findAll(tree, (node) => node.type === 'button' && node.props?.className === 'ub-detail').at(-1)
   assert.equal(detail.props['aria-expanded'], 'false')
   detail.props.onClick()
@@ -235,7 +278,63 @@ test('失败时分节只说清坏在哪，并给出供应商名', () => {
   assert.match(text, /codeInvalidCredentials/)
 })
 
-test('magpie 弹窗：周期对比、最近请求、模型与吞吐，没有 24h/热力/余额', () => {
+test('未检测到 Magpie：空数据分节，弹窗给出安装/启动/配置方式', () => {
+  const { module } = face()
+  const failure = {
+    code: 'magpie_unavailable',
+    error: '未检测到 Magpie：找不到 magpie 可执行文件',
+    needsSetup: true,
+    provider: { id: 'magpie', name: 'Magpie' },
+    setup: {
+      kind: 'magpie',
+      installed: false,
+      binary: null,
+      baseUrl: 'http://127.0.0.1:3425',
+      keyRef: 'MAGPIE_GATEWAY_KEY',
+      installCommand: 'curl -fsSL https://usemagpie.ai/install.sh | sh',
+      startCommand: 'magpie serve',
+      docsUrl: 'https://usemagpie.ai/docs/start',
+    },
+  }
+  const section = textOf(module.testing.SectionBody({
+    data: null,
+    failure,
+    t,
+    expanded: false,
+    onDetails: () => {},
+  }))
+  assert.match(section, /magpieMissingTitle/)
+  assert.match(section, /magpieNotInstalled/)
+  assert.match(section, /magpieSetupShort/)
+  assert.doesNotMatch(section, /\$/)
+
+  const tree = module.testing.FailureView({
+    failure,
+    providers: [{
+      id: 'magpie', kind: 'magpie', name: 'Magpie', baseUrl: 'http://127.0.0.1:3425', selected: true,
+      credentials: { key: 'missing' },
+    }],
+    pending: null,
+    switchError: null,
+    onRetry: () => {},
+    t,
+  })
+  const text = textOf(tree)
+  assert.match(text, /magpieSetupTitle/)
+  assert.match(text, /setupInstall/)
+  assert.match(text, /usemagpie\.ai\/install\.sh/)
+  assert.match(text, /setupStart/)
+  assert.match(text, /magpie serve/)
+  assert.match(text, /setupGateway/)
+  assert.match(text, /MAGPIE_GATEWAY_KEY/)
+  assert.match(text, /setupConfig/)
+  assert.match(text, /providers:/)
+  assert.match(text, /setupDocs/)
+  assert.match(text, /retryAfterSetup/)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-setup-code-row').length, 2)
+})
+
+test('magpie 弹窗：周期对比、最近请求、模型、吞吐与额度卡，没有 24h/热力', () => {
   const { module } = face()
   const tree = module.testing.DialogContent({ data: MAGPIE_SNAPSHOT, t })
   const text = textOf(tree)
@@ -243,10 +342,36 @@ test('magpie 弹窗：周期对比、最近请求、模型与吞吐，没有 24h
   assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-recent').length, 1)
   assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-bars').length, 0)
   assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-heat').length, 0)
-  assert.match(text, /throughput/)
+  assert.match(text, /outputSpeedAvg/)
+  assert.match(text, /modelSpeed/)
+  assert.match(text, /ttftMedian/)
+  assert.match(text, /ttftAvg/)
+  assert.match(text, /outputSpeedMedian/)
+  assert.match(text, /≥100 token/)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-panel ubd-span').length, 1)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-speeds').length, 1)
   assert.match(text, /day30/)
   assert.match(text, /requestsToday/)
+  assert.match(text, /quotaTitle/)
+  assert.match(text, /Qwen Token Plan/)
+  assert.match(text, /94\.1%/)
+  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-quota-card').length, 2)
   assert.doesNotMatch(text, /balance/)
+})
+
+test('额度卡读取失败时分节与弹窗保留原因，不影响用量数据', () => {
+  const { module } = face()
+  const data = {
+    ...MAGPIE_SNAPSHOT,
+    quotas: { ok: false, cards: [], code: 'forbidden', error: 'gateway_key_held' },
+  }
+  const section = textOf(module.testing.SectionBody({ data, failure: null, t, expanded: false, onDetails: () => {} }))
+  assert.match(section, /quotaUnavailable/)
+  assert.match(section, /\$1\.25/)
+  const dialog = textOf(module.testing.DialogContent({ data, t }))
+  assert.match(dialog, /quotaUnavailable/)
+  assert.match(dialog, /gateway_key_held/)
+  assert.match(dialog, /\$1\.25/)
 })
 
 test('reducePayload：失败载荷清空旧数据，不保留混合视图', () => {
@@ -380,4 +505,57 @@ test('SSE 解析：心跳跳过，多行 data 拼接', () => {
   const parser = createSseParser()
   assert.equal(parser.push('event: summary\ndata: {"ok":').length, 0)
   assert.equal(JSON.stringify(parser.push('true}\n\n')), JSON.stringify([{ event: 'summary', data: '{"ok":true}', id: null, retry: null }]))
+})
+
+test('首次加载中打开弹窗显示加载态，而不是失败态', () => {
+  const { module } = face()
+  const tree = module.testing.Dialog({
+    open: true,
+    data: null,
+    failure: null,
+    status: 'loading',
+    link: 'connecting',
+    providers: [],
+    pending: null,
+    switchError: null,
+    refresh: () => {},
+    onSwitch: () => {},
+    onClose: () => {},
+    t,
+  })
+  const text = textOf(tree)
+  assert.match(text, /loading/)
+  assert.doesNotMatch(text, /failedTitle/)
+})
+
+test('SSE 断开但仍有数据时，分节显示未连接与最后更新时间', () => {
+  const { module } = face()
+  const tree = module.testing.SectionBody({
+    data: MAGPIE_SNAPSHOT,
+    failure: null,
+    link: 'retrying',
+    t,
+    expanded: false,
+    onDetails: () => {},
+  })
+  const text = textOf(tree)
+  assert.match(text, /reconnecting/)
+  assert.match(text, /lastUpdated/)
+  assert.match(text, /1\.25/)
+})
+
+test('切换网关失败时，正常数据视图也显示错误', () => {
+  const { module } = face()
+  const text = textOf(module.testing.DialogContent({ data: MAGPIE_SNAPSHOT, t, switchError: 'boom' }))
+  assert.match(text, /switchFailed/)
+  assert.match(text, /boom/)
+})
+
+test('模型速度表的中位门槛来自宿主返回的 speedMin', () => {
+  const { module } = face()
+  const text = textOf(module.testing.DialogContent({
+    data: { ...MAGPIE_SNAPSHOT, speedMin: 42 },
+    t,
+  }))
+  assert.match(text, /≥42 token/)
 })
