@@ -197,6 +197,7 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ 样式 */
 
     const CSS = `
+.ub-entry{display:block;flex:1 1 100%;min-width:0;width:100%}
 .ub-card{
   box-sizing:border-box;width:100%;max-width:100%;height:66px;overflow:hidden;
   position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;
@@ -1679,7 +1680,9 @@ window.__ModuleLoader__.load({
           }, h(IconBars))
 
       return h(React.Fragment, null,
-        trigger,
+        // Claude 风格会接管侧栏 footer：根节点是 <section> 的入口才是它认的
+        // “插件块”，会留在账户行上方；其余入口会被收进账户菜单并隐藏。
+        h('section', { className: 'ub-entry' }, trigger),
         h(Dialog, {
           open,
           onClose: closeDialog,

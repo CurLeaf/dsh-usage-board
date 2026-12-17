@@ -241,6 +241,17 @@ test('magpie 卡片：没有余额时回退为今日请求，不画余额进度�
   assert.equal(findAll(tree, (node) => node.props?.className === 'ub-card-gauge').length, 0)
 })
 
+test('看板入口根节点是 section 块，Claude 风格才会把它留在侧栏 footer', () => {
+  const { module } = face()
+  for (const wide of [true, false]) {
+    const tree = module.testing.Card({ wide, t })
+    const sections = findAll(tree, (node) => node.type === 'section')
+    assert.equal(sections.length, 1)
+    assert.equal(sections[0].props.className, 'ub-entry')
+    assert.equal(findAll(sections[0], (node) => node.props?.className === (wide ? 'ub-card' : 'ub-rail')).length, 1)
+  }
+})
+
 test('失败时卡片只说清坏在哪，并给出供应商名', () => {
   const { module } = face()
   const tree = module.testing.CardBody({
