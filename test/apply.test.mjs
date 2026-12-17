@@ -51,7 +51,7 @@ test('apply 注册前缀路由并注入进程令牌', async () => {
   const dir = tempDir()
   const { ctx, record } = createCtx({
     credentials: {
-      resolve: async (ref) => ({ value: ref === 'WANDAPI_API_KEY' ? 'sk-test' : '' }),
+      resolve: async (ref) => ({ value: ref === 'MAGPIE_GATEWAY_KEY' ? 'magpie-key' : '' }),
       describe: async () => ({ configured: true }),
       set: async () => {},
       unset: async () => {},
@@ -59,7 +59,7 @@ test('apply 注册前缀路由并注入进程令牌', async () => {
   })
   try {
     apply(ctx, {
-      providers: [{ id: 'wandapi', kind: 'wandapi', baseUrl: 'http://127.0.0.1:9', keyRef: 'WANDAPI_API_KEY' }],
+      providers: [{ id: 'magpie', kind: 'magpie', baseUrl: 'http://127.0.0.1:9', keyRef: 'MAGPIE_GATEWAY_KEY' }],
       dataDir: dir,
       refreshMs: 300_000,
     })
@@ -114,7 +114,7 @@ test('apply：供应商缺密钥时失败载荷要求进设置视图', async () 
   })
   try {
     apply(ctx, {
-      providers: [{ id: 'wandapi', kind: 'wandapi', baseUrl: 'http://127.0.0.1:9', keyRef: 'WANDAPI_API_KEY' }],
+      providers: [{ id: 'magpie', kind: 'magpie', baseUrl: 'http://127.0.0.1:9', keyRef: 'MAGPIE_GATEWAY_KEY' }],
       dataDir: dir,
     })
     const route = record.routes.find((item) => item.path === API_PATH)

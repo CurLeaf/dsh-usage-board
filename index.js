@@ -16,7 +16,6 @@ import { join } from 'node:path'
 
 import { RequestError, SETUP_CODES, classifyError } from './lib/http.js'
 import { PROVIDER_KINDS, getAdapter } from './lib/providers/index.js'
-import { KIND as NEWAPI_KIND, detectUserId } from './lib/providers/newapi.js'
 import { SourceError, createSourceStore, providerView, resolveSelection } from './lib/source.js'
 import { createStreamHub } from './lib/stream.js'
 
@@ -29,7 +28,7 @@ export const STREAM_PATH = `${API_PATH}/stream`
 export const SOURCE_PATH = `${API_PATH}/source`
 export const SOURCE_TEST_PATH = `${API_PATH}/source/test`
 
-/** 新路由的 JSON body 上限（访问令牌可能较长）。 */
+/** 新路由的 JSON body 上限。 */
 export const MAX_BODY_BYTES = 8 * 1024
 
 /**
@@ -62,23 +61,8 @@ const TOKEN_MISMATCH_BODY = Object.freeze({
 
 /** 每种供应商的默认项；配置里只写差异即可。 */
 const KIND_DEFAULTS = {
-  newapi: {
-    keyRef: 'DEEPSEEK_API_KEY',
-    accessTokenRef: 'QZSY_ACCESS_TOKEN',
-    quotaPerUnit: 500_000,
-    price: 1,
-  },
   magpie: {
     keyRef: 'MAGPIE_GATEWAY_KEY',
-    accessTokenRef: '',
-    quotaPerUnit: 1,
-    price: 1,
-  },
-  wandapi: {
-    keyRef: 'WANDAPI_API_KEY',
-    accessTokenRef: '',
-    quotaPerUnit: 1,
-    price: 1,
   },
 }
 
@@ -127,9 +111,6 @@ export function normalizeConfig(raw = {}) {
     const baseUrl = trimmed(item.baseUrl).replace(/\/+$/, '')
     if (baseUrl === '') throw new Error(`usage-board: 供应商 ${id} 缺少 baseUrl`)
     const defaults = KIND_DEFAULTS[kind]
-    const quotaPerUnit = Number(item.quotaPerUnit)
-    const price = Number(item.price)
-    const userId = Number(item.userId)
     seen.add(id)
     providers.push({
       id,
@@ -137,10 +118,6 @@ export function normalizeConfig(raw = {}) {
       name: trimmed(item.name) === '' ? id : trimmed(item.name),
       baseUrl,
       keyRef: trimmed(item.keyRef) === '' ? defaults.keyRef : trimmed(item.keyRef),
-      accessTokenRef: trimmed(item.accessTokenRef) === '' ? defaults.accessTokenRef : trimmed(item.accessTokenRef),
-      quotaPerUnit: Number.isFinite(quotaPerUnit) && quotaPerUnit > 0 ? quotaPerUnit : defaults.quotaPerUnit,
-      price: Number.isFinite(price) && price > 0 ? price : defaults.price,
-      userId: Number.isFinite(userId) && userId > 0 ? userId : null,
     })
   }
 
@@ -465,69 +442,26 @@ export function apply(ctx, config = {}) {
     return resolveSelection(options.providers, store.provider, options.defaultProvider)
   }
 
-  /** @type {Map<string, number>} */
-  const userIdCache = new Map()
-
   /**
-   * 以显式错误收口「凭据不全」，而不是让请求随机失败。
+   * 以显式错误收口「缺密钥」，而不是让请求随机失败。
    * @param {ReturnType<typeof normalizeConfig>['providers'][number]} provider
-   * @param {{ apiKey: string, accessToken: string }} secrets
+   * @param {{ apiKey: string }} secrets
    */
   function assertCredentials(provider, secrets) {
-    if (provider.kind === NEWAPI_KIND) {
-      if (secrets.accessToken === '') {
-        throw new RequestError(
-          `供应商「${provider.name}」缺少系统访问令牌（凭据 ${provider.accessTokenRef || '未配置'}）`,
-          'missing_credentials',
-        )
-      }
-      if (provider.userId === null && secrets.apiKey === '') {
-        throw new RequestError(
-          `供应商「${provider.name}」需要 sk- 密钥来确定 New-Api-User，或在配置里显式给 userId`,
-          'missing_credentials',
-        )
-      }
-      return
-    }
     if (secrets.apiKey === '') {
       throw new RequestError(`供应商「${provider.name}」缺少密钥（凭据 ${provider.keyRef}）`, 'missing_credentials')
     }
   }
 
-  /**
-   * @param {ReturnType<typeof normalizeConfig>['providers'][number]} provider
-   * @param {{ apiKey: string }} secrets
-   */
-  async function ensureUserId(provider, secrets) {
-    if (provider.kind !== NEWAPI_KIND) return null
-    if (provider.userId !== null) return provider.userId
-    const cached = userIdCache.get(provider.id)
-    if (cached !== undefined) return cached
-    const detected = await detectUserId({ baseUrl: provider.baseUrl, apiKey: secrets.apiKey })
-    if (detected === null) {
-      throw new RequestError(
-        `无法从日志识别 user_id（供应商「${provider.name}」），请在配置里显式给 userId`,
-        'invalid_credentials',
-      )
-    }
-    userIdCache.set(provider.id, detected)
-    return detected
-  }
-
   /** 一次取数：选中供应商 → 适配器 → 归一化快照。 */
   async function refreshSnapshot() {
     const provider = selectedProvider()
-    const secrets = {
-      apiKey: await resolveRef(provider.keyRef),
-      accessToken: provider.kind === NEWAPI_KIND ? await resolveRef(provider.accessTokenRef) : '',
-    }
+    const secrets = { apiKey: await resolveRef(provider.keyRef) }
     assertCredentials(provider, secrets)
-    const userId = await ensureUserId(provider, secrets)
     const adapter = getAdapter(provider.kind)
     const instance = adapter.createProvider({
       provider,
       secrets,
-      userId,
       timeZone: options.timeZone,
     })
     const snapshot = await instance.fetchSnapshot({ now: Date.now() })
@@ -617,40 +551,20 @@ export function apply(ctx, config = {}) {
     const providers = []
     for (const provider of options.providers) {
       const keyStatus = await credentialStatus(provider.keyRef)
-      const tokenRef = provider.kind === NEWAPI_KIND ? provider.accessTokenRef : ''
-      const tokenStatus = tokenRef === '' ? 'not_required' : await credentialStatus(tokenRef)
-      let tokenTail = null
-      if (tokenStatus === 'configured') {
-        const value = await resolveRef(tokenRef)
-        tokenTail = value === '' ? null : `…${value.slice(-4)}`
-      }
-      providers.push(providerView({ provider, selected: provider.id === current.id, keyStatus, tokenStatus, tokenTail }))
+      providers.push(providerView({ provider, selected: provider.id === current.id, keyStatus }))
     }
     return { ok: true, providers, selected: current.id, refreshMs: options.refreshMs, timeZone: options.timeZone }
   }
 
-  /** POST /source：切换供应商（可选写入/清除访问令牌），成功后立即刷新。 */
+  /** POST /source：切换供应商，成功后立即刷新。 */
   async function switchProvider(body = {}) {
     const id = typeof body.provider === 'string' ? body.provider : ''
     const target = options.providers.find((provider) => provider.id === id)
     if (target === undefined) {
       throw new SourceError('unsupported_provider', `未知供应商「${id}」`, 400)
     }
-    const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : ''
-    const clearToken = body.clearAccessToken === true
-    if (accessToken !== '' || clearToken) {
-      if (target.kind !== NEWAPI_KIND) {
-        throw new SourceError('unsupported_provider', `供应商「${target.name}」不需要访问令牌`, 400)
-      }
-      if (credentials === null) {
-        throw new SourceError('unsupported_provider', '凭据服务不可用，无法保存访问令牌', 503)
-      }
-      if (accessToken !== '') await credentials.set(target.accessTokenRef, accessToken)
-      if (clearToken && typeof credentials.unset === 'function') await credentials.unset(target.accessTokenRef)
-    }
 
     store.save(target.id)
-    userIdCache.clear()
     cache = null
     const snapshot = await loadSummary({ force: true })
     const described = await describeSource()
@@ -669,20 +583,14 @@ export function apply(ctx, config = {}) {
     if (provider === undefined) {
       throw new SourceError('unsupported_provider', `未知供应商「${id}」`, 400)
     }
-    const override = typeof body.accessToken === 'string' ? body.accessToken.trim() : ''
     const secrets = {
       apiKey: await resolveRef(provider.keyRef),
-      accessToken: provider.kind === NEWAPI_KIND
-        ? (override !== '' ? override : await resolveRef(provider.accessTokenRef))
-        : '',
     }
     try {
       assertCredentials(provider, secrets)
-      const userId = await ensureUserId(provider, secrets)
       const instance = getAdapter(provider.kind).createProvider({
         provider,
         secrets,
-        userId,
         timeZone: options.timeZone,
       })
       const result = await instance.probe()

@@ -1,26 +1,23 @@
-# dsh-usage-board：插入宿主行（Host 半：供应商适配 + 同源只读路由）。
+# dsh-usage-board：插入宿主行（Host 半：Magpie 适配器 + 同源只读路由）。
 # 客户端半边在 Web 侧栏底部常驻卡片，从这些路由取聚合结果：
 #   GET  /usage-board/api/summary       一次性快照（?force=1 绕过缓存）
 #   GET  /usage-board/api/stream        SSE 长连接：刷新完成后推同一份快照
-#   GET  /usage-board/api/source        供应商清单 + 凭据状态
-#   POST /usage-board/api/source        切换供应商（可顺带写入/清除访问令牌）
+#   GET  /usage-board/api/source        网关清单 + 密钥状态
+#   POST /usage-board/api/source        切换 Magpie 网关
 #   POST /usage-board/api/source/test   只探测，不切换
 # 都要带进程令牌头 x-usage-board（由 index 注入到页面）。
 #
 # config 字段：
-#   providers[]     供应商列表，至少一个；看板按「选中项」取数，可在弹窗里切换
+#   providers[]     Magpie 网关列表，至少一个；看板按「选中项」取数，可在弹窗里切换
 #     id            唯一标识，也是 source.json 里持久化的值
-#     kind          newapi（quota 口径）| wandapi（USD 口径）| magpie（本机 Magpie，USD 口径）
+#     kind          目前只有 magpie
 #     name          界面显示名
-#     baseUrl       供应商地址（不带 /v1）
-#     keyRef        密钥的凭据名（缺省按 kind 取）
-#     accessTokenRef 系统访问令牌的凭据名（仅 newapi 需要）
-#     quotaPerUnit / price  仅 newapi：金额 = quota / quotaPerUnit × price
-#     userId        可选：显式 New-Api-User（缺省从 sk 日志自动识别）
+#     baseUrl       Magpie 网关地址（根地址或带 /v1 均可）
+#     keyRef        网关密钥的凭据名，默认 MAGPIE_GATEWAY_KEY
 #   defaultProvider 没存过选择时用哪个
-#   refreshMs     刷新间隔（最小 60s，两家都计入 RPM）
-#   timeZone      newapi 的切日时区；wandapi 用接口自带的 timezone
-#   dataDir       选择持久化目录，默认 $DSH_HOME/usage-board
+#   refreshMs      刷新间隔（最小 60s）
+#   timeZone       切日/展示用的 IANA 时区
+#   dataDir        选择与页面令牌持久化目录，默认 $DSH_HOME/usage-board
 - insert:
     - id: usage-board
       name: '@qzsy/dsh-usage-board'
@@ -28,19 +25,6 @@
         refreshMs: 300000
         defaultProvider: magpie
         providers:
-          - id: qzsy
-            kind: newapi
-            name: 公司网关
-            baseUrl: https://ai-api.qzsyzn.com
-            keyRef: DEEPSEEK_API_KEY
-            accessTokenRef: QZSY_ACCESS_TOKEN
-            quotaPerUnit: 500000
-            price: 1
-          - id: wandapi
-            kind: wandapi
-            name: wandapi
-            baseUrl: https://api.wandapi.com
-            keyRef: WANDAPI_API_KEY
           - id: magpie
             kind: magpie
             name: Magpie

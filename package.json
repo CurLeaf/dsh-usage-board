@@ -1,7 +1,7 @@
 {
   "name": "@qzsy/dsh-usage-board",
-  "version": "0.4.1",
-  "description": "DSH Web 左栏用量看板：New API（quota 口径）、WandAPI（USD 口径）与 Magpie 本地网关（USD 口径）三个供应商可切换，按供应商能力渲染，失败即进失效视图。",
+  "version": "0.5.0",
+  "description": "DSH Web 左栏 Magpie 用量看板：读取本机 Magpie 网关（/v1/magpie/usage）按 USD 展示今日/7 天/30 天用量、模型分布、最近请求与吞吐，失败即进失效视图。",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -16,7 +16,6 @@
     "lib",
     "cordis.patch.yml",
     "icon.svg",
-    "docs",
     "README.md",
     "LICENSE"
   ],
@@ -46,8 +45,6 @@
     "dsh-plugin",
     "usage",
     "magpie",
-    "new-api",
-    "wandapi",
     "sidebar",
     "billing"
   ],

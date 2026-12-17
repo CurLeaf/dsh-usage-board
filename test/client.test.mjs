@@ -93,47 +93,6 @@ function findAll(node, predicate, out = [], depth = 0) {
 
 const t = (key) => key
 
-const WANDAPI_SNAPSHOT = {
-  ok: true,
-  provider: { id: 'wandapi', kind: 'wandapi', name: 'WandAPI', baseUrl: 'https://api.wandapi.com' },
-  unit: 'CNY',
-  caps: ['periods', 'models'],
-  timeZone: 'Asia/Shanghai',
-  generatedAt: Date.now(),
-  account: { remaining: 501.55, used: 1.45, total: 503, requestCount: null },
-  today: { date: '2026-11-19', cost: 1.45, requests: 307, errors: 0, errorRate: 0, tokens: 18_702_294, tokensIn: 18_531_045, tokensOut: 171_249 },
-  periods: [
-    { key: 'today', label: '今日', cost: 1.45, requests: 307, tokens: 18_702_294, errorRate: 0, to: '2026-11-19' },
-    { key: 'last7d', label: '近 7 天', cost: 2.5, requests: 500, tokens: 20_200_000, errorRate: 0.01, to: '2026-11-19' },
-    { key: 'last30d', label: '近 30 天', cost: 4.5, requests: 900, tokens: 30_300_000, errorRate: 0.0111, to: '2026-11-19' },
-  ],
-  models: [{ model: 'deepseek-flash', requests: 890, cost: 4.49, tokens: 30_000_000 }],
-  notes: ['账户级口径'],
-  site: { baseUrl: 'https://api.wandapi.com' },
-}
-
-const NEWAPI_SNAPSHOT = {
-  ok: true,
-  provider: { id: 'qzsy', kind: 'newapi', name: '公司网关', baseUrl: 'https://ai-api.qzsyzn.com' },
-  unit: 'CNY',
-  caps: ['hourly', 'daily', 'heatmap', 'models', 'recent', 'throughput'],
-  timeZone: 'Asia/Shanghai',
-  generatedAt: Date.now(),
-  account: { remaining: 30_000, used: 20_000, total: 50_000, requestCount: 160_000 },
-  today: { date: '2026-11-19', cost: 3.5, requests: 19, errors: 0, errorRate: 0, tokens: 70_000 },
-  window: { cost: 36.5, requests: 801, errors: 3, errorRate: 0.0037, tokens: 2_162_287, tps: 162, tpsP50: 156, ttftMs: 248 },
-  hours: Array.from({ length: 24 }, (_, index) => ({ at: index, label: String(index).padStart(2, '0'), day: '2026-11-19', cost: index, requests: index })),
-  days: Array.from({ length: 7 }, (_, index) => ({ date: `2026-11-1${index}`, label: `11-1${index}`, cost: index, requests: index })),
-  heat: Array.from({ length: 7 }, (_, index) => ({
-    date: `2026-11-1${index}`,
-    label: `11-1${index}`,
-    cells: Array.from({ length: 24 }, (_, hour) => ({ hour, cost: hour, requests: hour })),
-  })),
-  models: [{ model: 'deepseek-flash', requests: 14, cost: 3.5, tokens: 70_000 }],
-  recent: [{ id: 1, t: Date.now(), timeLabel: '13:50:00', model: 'deepseek-flash', ok: true, stream: true, tps: 142, ttftMs: 500, totalMs: 4000, cost: 0.1, tokens: 1800 }],
-  notes: [],
-}
-
 const MAGPIE_SNAPSHOT = {
   ok: true,
   provider: { id: 'magpie', kind: 'magpie', name: 'Magpie', baseUrl: 'http://127.0.0.1:3425' },
@@ -201,33 +160,6 @@ test('金额按 unit 格式化，不做汇率换算', () => {
   assert.equal(fmtMoney(undefined, 'USD'), '—')
 })
 
-test('wandapi 卡片：$ 金额 + 供应商名 + 近 7 天/余额，没有 24h 折线', () => {
-  const { module } = face()
-  const tree = module.testing.CardBody({ data: WANDAPI_SNAPSHOT, failure: null, t })
-  const text = textOf(tree)
-  assert.match(text, /¥1\.45/)
-  assert.match(text, /WandAPI/)
-  // t 是恒等函数，所以这里断言的是文案 key
-  assert.match(text, /day7/)
-  assert.match(text, /balance/)
-  assert.match(text, /¥501\.6/)
-  // 没有 hourly 能力就不画 sparkline
-  assert.equal(findAll(tree, (node) => node.type === 'svg').length, 0)
-})
-
-test('newapi 卡片：¥ 金额 + 24h 折线 + 成功率', () => {
-  const { module } = face()
-  const tree = module.testing.CardBody({ data: NEWAPI_SNAPSHOT, failure: null, t })
-  const text = textOf(tree)
-  assert.match(text, /¥3\.50/)
-  assert.match(text, /公司网关/)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ub-card-area').length, 1)
-  // 统计行是 24h / 余额 / 成功率；供应商名在右上角
-  assert.match(text, /successRate/)
-  assert.match(text, /公司网关/)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ub-card-provider').length, 1)
-})
-
 test('magpie 卡片：没有余额时回退为今日请求，不画余额进度条', () => {
   const { module } = face()
   const tree = module.testing.CardBody({ data: MAGPIE_SNAPSHOT, failure: null, t })
@@ -256,38 +188,12 @@ test('失败时卡片只说清坏在哪，并给出供应商名', () => {
   const { module } = face()
   const tree = module.testing.CardBody({
     data: null,
-    failure: { code: 'invalid_credentials', error: '401', needsSetup: true, provider: { id: 'wandapi', name: 'WandAPI' } },
+    failure: { code: 'invalid_credentials', error: '401', needsSetup: true, provider: { id: 'magpie', name: 'Magpie' } },
     t,
   })
   const text = textOf(tree)
-  assert.match(text, /WandAPI/)
+  assert.match(text, /Magpie/)
   assert.match(text, /codeInvalidCredentials/)
-})
-
-test('wandapi 弹窗只有周期对比 + 模型，没有 24h/热力/最近请求', () => {
-  const { module } = face()
-  const tree = module.testing.DialogContent({ data: WANDAPI_SNAPSHOT, t })
-  const text = textOf(tree)
-  assert.match(text, /¥1\.45/)
-  assert.match(text, /periods/)
-  assert.match(text, /models/)
-  // 没有的能力对应区块必须完全不存在，而不是渲染成空壳
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-bars').length, 0)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-heat').length, 0)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-recent').length, 0)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-periods').length, 1)
-})
-
-test('newapi 弹窗有 24h 柱、热力、最近请求与吞吐指标', () => {
-  const { module } = face()
-  const tree = module.testing.DialogContent({ data: NEWAPI_SNAPSHOT, t })
-  const text = textOf(tree)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-bars').length, 1)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-heat').length, 1)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-recent').length, 1)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ubd-periods').length, 0)
-  assert.match(text, /ttft/)
-  assert.match(text, /throughput/)
 })
 
 test('magpie 弹窗：周期对比、最近请求、模型与吞吐，没有 24h/热力/余额', () => {
@@ -307,7 +213,7 @@ test('magpie 弹窗：周期对比、最近请求、模型与吞吐，没有 24h
 test('reducePayload：失败载荷清空旧数据，不保留混合视图', () => {
   const { module } = face()
   const { reducePayload } = module.testing
-  const ready = reducePayload({ status: 'loading', data: null, failure: null, link: 'live' }, WANDAPI_SNAPSHOT)
+  const ready = reducePayload({ status: 'loading', data: null, failure: null, link: 'live' }, MAGPIE_SNAPSHOT)
   assert.equal(ready.status, 'ready')
   assert.equal(ready.data.ok, true)
   assert.equal(ready.failure, null)
@@ -325,7 +231,7 @@ test('reducePayload：失败载荷清空旧数据，不保留混合视图', () =
 test('reducePayload：路由级 forbidden 归到 token_mismatch，而不是网络错误', () => {
   const { module } = face()
   const forbidden = module.testing.reducePayload(
-    { status: 'ready', data: WANDAPI_SNAPSHOT, failure: null, link: 'live' },
+    { status: 'ready', data: MAGPIE_SNAPSHOT, failure: null, link: 'live' },
     { ok: false, error: 'forbidden' },
   )
   assert.equal(forbidden.data, null)
@@ -336,12 +242,12 @@ test('切换器：两个供应商，选中项高亮但不禁用，另一个点�
   const { module } = face()
   const clicked = []
   const providers = [
-    { id: 'qzsy', kind: 'newapi', name: '公司网关', baseUrl: 'https://a.test', selected: true },
-    { id: 'wandapi', kind: 'wandapi', name: 'WandAPI', baseUrl: 'https://b.test', selected: false },
+    { id: 'magpie-a', kind: 'magpie', name: '本机 Magpie', baseUrl: 'http://127.0.0.1:3425', selected: true },
+    { id: 'magpie-b', kind: 'magpie', name: '远程 Magpie', baseUrl: 'http://127.0.0.1:3426', selected: false },
   ]
   const tree = module.testing.ProviderSwitch({
     providers,
-    selected: 'qzsy',
+    selected: 'magpie-a',
     pending: null,
     t,
     onSwitch: (provider) => clicked.push(provider.id),
@@ -355,19 +261,19 @@ test('切换器：两个供应商，选中项高亮但不禁用，另一个点�
   assert.deepEqual(clicked, [], '点选中项是空操作')
   assert.equal(buttons[1].props['aria-pressed'], 'false')
   buttons[1].props.onClick()
-  assert.deepEqual(clicked, ['wandapi'])
+  assert.deepEqual(clicked, ['magpie-b'])
 })
 
 test('切换器：切换过程中整组禁用，目标项显示「切换中…」', () => {
   const { module } = face()
   const providers = [
-    { id: 'qzsy', kind: 'newapi', name: '公司网关', baseUrl: 'https://a.test', selected: true },
-    { id: 'wandapi', kind: 'wandapi', name: 'WandAPI', baseUrl: 'https://b.test', selected: false },
+    { id: 'magpie-a', kind: 'magpie', name: '本机 Magpie', baseUrl: 'http://127.0.0.1:3425', selected: true },
+    { id: 'magpie-b', kind: 'magpie', name: '远程 Magpie', baseUrl: 'http://127.0.0.1:3426', selected: false },
   ]
   const tree = module.testing.ProviderSwitch({
     providers,
-    selected: 'qzsy',
-    pending: 'wandapi',
+    selected: 'magpie-a',
+    pending: 'magpie-b',
     t,
     onSwitch: () => {
       throw new Error('切换中不该再触发 onSwitch')
@@ -378,35 +284,29 @@ test('切换器：切换过程中整组禁用，目标项显示「切换中…�
   assert.match(textOf(buttons[1]), /switching/)
 })
 
-test('失效视图：newapi 缺令牌时给出令牌输入框与重试', () => {
+test('失效视图：Magpie 缺密钥时只显示密钥状态与重试', () => {
   const { module } = face()
   const providers = [
     {
-      id: 'qzsy', kind: 'newapi', name: '公司网关', baseUrl: 'https://a.test', selected: true,
-      credentials: { key: 'configured', token: 'missing', tokenTail: null },
-    },
-    {
-      id: 'wandapi', kind: 'wandapi', name: 'WandAPI', baseUrl: 'https://b.test', selected: false,
-      credentials: { key: 'configured', token: 'not_required', tokenTail: null },
+      id: 'magpie', kind: 'magpie', name: 'Magpie', baseUrl: 'http://127.0.0.1:3425', selected: true,
+      credentials: { key: 'missing' },
     },
   ]
   let retried = 0
   const tree = module.testing.FailureView({
-    failure: { code: 'missing_credentials', error: '缺少系统访问令牌', needsSetup: true },
+    failure: { code: 'missing_credentials', error: '缺少密钥', needsSetup: true },
     providers,
-    selected: 'qzsy',
     pending: null,
     switchError: null,
-    onSwitch: () => {},
     onRetry: () => {
       retried += 1
     },
     t,
   })
-  const inputs = findAll(tree, (node) => node.type === 'input')
-  assert.equal(inputs.length, 1)
+  assert.equal(findAll(tree, (node) => node.type === 'input').length, 0)
   const text = textOf(tree)
-  assert.match(text, /tokenTitle/)
+  assert.match(text, /keyStatus/)
+  assert.match(text, /missing/)
   assert.match(text, /retry/)
   const retryButton = findAll(tree, (node) => node.type === 'button' && textOf(node).includes('retry')).at(-1)
   retryButton.props.onClick()
@@ -418,10 +318,8 @@ test('令牌失效的失效界面：给出刷新页面而不是只让重试', ()
   const tree = module.testing.FailureView({
     failure: { code: 'token_mismatch', error: '页面令牌与宿主进程不一致' },
     providers: [],
-    selected: null,
     pending: null,
     switchError: null,
-    onSwitch: () => {},
     onRetry: () => {},
     t,
   })

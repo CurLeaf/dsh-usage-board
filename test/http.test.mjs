@@ -29,22 +29,12 @@ test('codeFromStatus 覆盖供应商会返回的状态', () => {
   assert.equal(codeFromStatus(200), null)
 })
 
-test('wandapi 的 error 信封被读成人话', async () => {
+test('Magpie 的 error 信封被读成人话', async () => {
   await withFetch({ status: 402, body: JSON.stringify({ error: { type: 'balance_exhausted', message: 'Insufficient balance' } }) }, async () => {
     await assert.rejects(getJson('https://example.test/v1/usage'), (error) => {
       assert.ok(error instanceof RequestError)
       assert.equal(error.code, 'payment_required')
       assert.equal(error.message, 'Insufficient balance')
-      return true
-    })
-  })
-})
-
-test('New API 的 success:false 归到凭据无效', async () => {
-  await withFetch({ status: 200, body: JSON.stringify({ success: false, message: '无权进行此操作，未登录且未提供 access token' }) }, async () => {
-    await assert.rejects(getJson('https://example.test/api/user/self'), (error) => {
-      assert.equal(error.code, 'invalid_credentials')
-      assert.match(error.message, /无权/)
       return true
     })
   })

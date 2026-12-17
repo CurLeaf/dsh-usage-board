@@ -3,75 +3,88 @@ import { test } from 'node:test'
 
 import { normalizeConfig } from '../index.js'
 
-const BASE = {
+const MAGPIE = {
   providers: [
-    { id: 'qzsy', kind: 'newapi', baseUrl: 'https://ai-api.qzsyzn.com' },
-    { id: 'wandapi', kind: 'wandapi', baseUrl: 'https://api.wandapi.com/' },
+    { id: 'magpie', kind: 'magpie', baseUrl: 'http://127.0.0.1:3425/' },
   ],
 }
 
-test('两个供应商各自套用默认值', () => {
-  const config = normalizeConfig(BASE)
-  const [qzsy, wandapi] = config.providers
-  assert.equal(qzsy.keyRef, 'DEEPSEEK_API_KEY')
-  assert.equal(qzsy.accessTokenRef, 'QZSY_ACCESS_TOKEN')
-  assert.equal(qzsy.quotaPerUnit, 500_000)
-  assert.equal(wandapi.keyRef, 'WANDAPI_API_KEY')
-  assert.equal(wandapi.accessTokenRef, '')
-  // baseUrl 末尾斜杠被去掉
-  assert.equal(wandapi.baseUrl, 'https://api.wandapi.com')
-  assert.equal(config.defaultProvider, 'qzsy')
+test('magpie 网关套用默认 keyRef，baseUrl 去掉尾斜杠', () => {
+  const config = normalizeConfig(MAGPIE)
+  const [magpie] = config.providers
+  assert.equal(magpie.kind, 'magpie')
+  assert.equal(magpie.keyRef, 'MAGPIE_GATEWAY_KEY')
+  assert.equal(magpie.accessTokenRef, undefined)
+  assert.equal(magpie.quotaPerUnit, undefined)
+  assert.equal(magpie.userId, undefined)
+  assert.equal(magpie.baseUrl, 'http://127.0.0.1:3425')
+  assert.equal(config.defaultProvider, 'magpie')
   assert.equal(config.refreshMs, 300_000)
   assert.equal(config.timeZone, 'Asia/Shanghai')
 })
 
-test('可以显式指定 defaultProvider 与刷新间隔', () => {
-  const config = normalizeConfig({ ...BASE, defaultProvider: 'wandapi', refreshMs: 90_000, timeZone: 'UTC' })
-  assert.equal(config.defaultProvider, 'wandapi')
+test('可以显式指定 defaultProvider、刷新间隔和时区', () => {
+  const config = normalizeConfig({
+    providers: [
+      { id: 'magpie', kind: 'magpie', baseUrl: 'http://127.0.0.1:3425' },
+      { id: 'magpie-b', kind: 'magpie', baseUrl: 'http://127.0.0.1:3426' },
+    ],
+    defaultProvider: 'magpie-b',
+    refreshMs: 90_000,
+    timeZone: 'UTC',
+  })
+  assert.equal(config.defaultProvider, 'magpie-b')
   assert.equal(config.refreshMs, 90_000)
   assert.equal(config.timeZone, 'UTC')
 })
 
-test('magpie 套用 MAGPIE_GATEWAY_KEY 且不需要访问令牌', () => {
-  const config = normalizeConfig({
-    providers: [{ id: 'magpie', kind: 'magpie', baseUrl: 'http://127.0.0.1:3425' }],
-  })
-  const [magpie] = config.providers
-  assert.equal(magpie.keyRef, 'MAGPIE_GATEWAY_KEY')
-  assert.equal(magpie.accessTokenRef, '')
-  assert.equal(config.defaultProvider, 'magpie')
+test('刷新间隔不低于 60 秒', () => {
+  assert.equal(normalizeConfig({ ...MAGPIE, refreshMs: 5_000 }).refreshMs, 60_000)
+  assert.equal(normalizeConfig({ ...MAGPIE, refreshMs: -1 }).refreshMs, 300_000)
 })
 
-test('刷新间隔不低于 60 秒（两个供应商都计入 RPM）', () => {
-  assert.equal(normalizeConfig({ ...BASE, refreshMs: 5_000 }).refreshMs, 60_000)
-  assert.equal(normalizeConfig({ ...BASE, refreshMs: -1 }).refreshMs, 300_000)
+test('只保留 magpie，旧的 newapi / wandapi 类型会被拒绝', () => {
+  assert.throws(() => normalizeConfig({ providers: [{ id: 'old', kind: 'newapi', baseUrl: 'https://a.test' }] }), /未知供应商类型/)
+  assert.throws(() => normalizeConfig({ providers: [{ id: 'old', kind: 'wandapi', baseUrl: 'https://a.test' }] }), /未知供应商类型/)
 })
 
-test('providers 为空 / 缺 id / 类型未知 / id 重复 都在加载期报错', () => {
+test('providers 为空 / 缺 id / 类型未知 / id 重复 / 缺 baseUrl 都在加载期报错', () => {
   assert.throws(() => normalizeConfig({}), /至少要有一个供应商/)
-  assert.throws(() => normalizeConfig({ providers: [{ id: '', kind: 'wandapi', baseUrl: 'https://a.test' }] }), /id 不能为空/)
-  assert.throws(() => normalizeConfig({ providers: [{ id: 'a', kind: 'openai', baseUrl: 'https://a.test' }] }), /未知供应商类型/)
+  assert.throws(() => normalizeConfig({ providers: [{ id: '', kind: 'magpie', baseUrl: 'http://a.test' }] }), /id 不能为空/)
+  assert.throws(() => normalizeConfig({ providers: [{ id: 'a', kind: 'openai', baseUrl: 'http://a.test' }] }), /未知供应商类型/)
   assert.throws(
     () => normalizeConfig({
       providers: [
-        { id: 'a', kind: 'wandapi', baseUrl: 'https://a.test' },
-        { id: 'a', kind: 'newapi', baseUrl: 'https://b.test' },
+        { id: 'a', kind: 'magpie', baseUrl: 'http://a.test' },
+        { id: 'a', kind: 'magpie', baseUrl: 'http://b.test' },
       ],
     }),
     /id 重复/,
   )
-  assert.throws(() => normalizeConfig({ providers: [{ id: 'a', kind: 'wandapi', baseUrl: '' }] }), /缺少 baseUrl/)
+  assert.throws(() => normalizeConfig({ providers: [{ id: 'a', kind: 'magpie', baseUrl: '' }] }), /缺少 baseUrl/)
 })
 
 test('defaultProvider 不在 providers 里要报错', () => {
-  assert.throws(() => normalizeConfig({ ...BASE, defaultProvider: 'nope' }), /不在 providers 里/)
+  assert.throws(() => normalizeConfig({ ...MAGPIE, defaultProvider: 'nope' }), /不在 providers 里/)
 })
 
-test('显式 userId / quotaPerUnit / price 会被保留', () => {
+test('keyRef 可以显式覆盖，旧接入字段不再进入归一化结果', () => {
   const config = normalizeConfig({
-    providers: [{ id: 'qzsy', kind: 'newapi', baseUrl: 'https://a.test', userId: 6, quotaPerUnit: 1, price: 7.3 }],
+    providers: [{
+      id: 'magpie',
+      kind: 'magpie',
+      baseUrl: 'http://127.0.0.1:3425',
+      keyRef: 'CUSTOM_MAGPIE_KEY',
+      userId: 6,
+      quotaPerUnit: 1,
+      price: 7.3,
+      accessTokenRef: 'OLD_TOKEN',
+    }],
   })
-  assert.equal(config.providers[0].userId, 6)
-  assert.equal(config.providers[0].quotaPerUnit, 1)
-  assert.equal(config.providers[0].price, 7.3)
+  const [magpie] = config.providers
+  assert.equal(magpie.keyRef, 'CUSTOM_MAGPIE_KEY')
+  assert.equal(magpie.userId, undefined)
+  assert.equal(magpie.quotaPerUnit, undefined)
+  assert.equal(magpie.price, undefined)
+  assert.equal(magpie.accessTokenRef, undefined)
 })

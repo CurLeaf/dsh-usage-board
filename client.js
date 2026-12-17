@@ -84,16 +84,11 @@ window.__ModuleLoader__.load({
       switching: '切换中…',
       switchFailed: '切换失败',
       noCredential: '未配置凭据',
-      tokenTitle: '系统访问令牌',
-      tokenPlaceholder: '粘贴网关「个人设置 → 访问令牌」里的令牌',
-      tokenSave: '保存并重试',
-      tokenSaving: '保存中…',
-      tokenHint: '令牌只写入本机 DSH 凭据服务，浏览器不回传明文',
       failedTitle: '用量不可用',
-      failedHintSetup: '修好下面这一项即可恢复；也可以先切到另一个供应商。',
-      failedHintRetry: '供应商临时不可用，稍后重试即可；也可以先切到另一个供应商。',
+      failedHintSetup: '修好下面这一项即可恢复。',
+      failedHintRetry: '供应商临时不可用，稍后重试即可。',
       codeMissingCredentials: '凭据缺失',
-      codeInvalidCredentials: '密钥或令牌无效',
+      codeInvalidCredentials: '密钥无效',
       codeForbidden: '密钥无权限或被禁用',
       codePaymentRequired: '余额不足',
       codeRateLimited: '供应商限流',
@@ -112,10 +107,8 @@ window.__ModuleLoader__.load({
       copied: '已复制',
       tokenMissing: '插件令牌缺失，请重启 dsh web',
       keyStatus: '密钥',
-      tokenStatus: '令牌',
       configured: '已配置',
       missing: '缺失',
-      notRequired: '不需要',
       noteAccount: '账户级口径',
       settings: '供应商设置',
     }
@@ -158,16 +151,11 @@ window.__ModuleLoader__.load({
       switching: 'Switching…',
       switchFailed: 'Switch failed',
       noCredential: 'No credentials',
-      tokenTitle: 'Access token',
-      tokenPlaceholder: 'Paste the gateway access token',
-      tokenSave: 'Save and retry',
-      tokenSaving: 'Saving…',
-      tokenHint: 'Stored in the local DSH credential service only',
       failedTitle: 'Usage unavailable',
-      failedHintSetup: 'Fix the item below, or switch to the other provider.',
-      failedHintRetry: 'Provider is temporarily unavailable. Retry later, or switch provider.',
+      failedHintSetup: 'Fix the item below to recover.',
+      failedHintRetry: 'Provider is temporarily unavailable. Retry later.',
       codeMissingCredentials: 'Credentials missing',
-      codeInvalidCredentials: 'Invalid key or token',
+      codeInvalidCredentials: 'Invalid key',
       codeForbidden: 'Key lacks permission',
       codePaymentRequired: 'Insufficient balance',
       codeRateLimited: 'Rate limited',
@@ -186,10 +174,8 @@ window.__ModuleLoader__.load({
       copied: 'Copied',
       tokenMissing: 'Plugin token missing, restart dsh web',
       keyStatus: 'Key',
-      tokenStatus: 'Token',
       configured: 'configured',
       missing: 'missing',
-      notRequired: 'n/a',
       noteAccount: 'Account-wide',
       settings: 'Providers',
     }
@@ -419,7 +405,7 @@ window.__ModuleLoader__.load({
 .ubd-req-cost{color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;
   white-space:nowrap;font-size:9px;min-width:42px;text-align:right}
 
-/* 周期对比：wandapi 这类只有 今日 / 7 天 / 30 天 的供应商 */
+/* 周期对比：今日 / 7 天 / 30 天汇总 */
 .ubd-periods{display:flex;flex-direction:column;gap:9px}
 .ubd-period{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px}
 .ubd-period-label{font-size:10px;line-height:14px;color:var(--dsw-alias-label-tertiary)}
@@ -485,15 +471,6 @@ window.__ModuleLoader__.load({
   background:var(--dsw-alias-brand-primary);font-weight:500}
 .ubd-action[data-primary="true"]:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 88%,var(--dsw-alias-label-secondary))}
 .ubd-action:disabled{opacity:.55;cursor:default}
-.ubd-token{display:flex;flex-direction:column;gap:6px}
-.ubd-token-row{display:flex;gap:8px}
-.ubd-input{flex:1 1 auto;min-width:0;height:28px;box-sizing:border-box;padding:0 9px;
-  border-radius:8px;border:1px solid var(--dsw-alias-border-l2);
-  background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);
-  font-family:inherit;font-size:11px}
-.ubd-input:focus{outline:2px solid var(--dsw-alias-border-selected);outline-offset:-1px}
-.ubd-token-hint{font-size:9.5px;line-height:13px;color:var(--dsw-alias-label-tertiary)}
-
 @keyframes ubd-fade{from{opacity:0}to{opacity:1}}
 @keyframes ubd-in{from{opacity:0;transform:translateY(6px) scale(.995)}to{opacity:1;transform:none}}
 @keyframes ub-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
@@ -902,7 +879,7 @@ window.__ModuleLoader__.load({
       const [pending, setPending] = useState(null)
       const [error, setError] = useState(null)
 
-      const switchTo = useCallback((target, options = {}) => {
+      const switchTo = useCallback((target) => {
         const token = readToken()
         if (token === '') return Promise.resolve(null)
         const provider = typeof target === 'string' ? target : (target !== null && typeof target === 'object' ? target.id : '')
@@ -910,7 +887,6 @@ window.__ModuleLoader__.load({
         setPending(provider)
         setError(null)
         const body = { provider }
-        if (typeof options.accessToken === 'string' && options.accessToken !== '') body.accessToken = options.accessToken
         return fetch(SOURCE, {
           method: 'POST',
           headers: { [TOKEN_HEADER]: token, 'content-type': 'application/json' },
@@ -1314,20 +1290,7 @@ window.__ModuleLoader__.load({
       const code = typeof failure.code === 'string' ? failure.code : 'network'
       const reload = plugin || code === 'token_mismatch'
       const setup = isSetupCode(code) && !plugin && !reload
-      const selected = props.providers.find((item) => item.selected === true) ?? null
-      const needsToken = selected !== null && selected.kind === 'newapi' && selected.credentials.token !== 'configured'
-      const [token, setToken] = useState('')
-      const [saving, setSaving] = useState(false)
       const [copied, setCopied] = useState(false)
-
-      const saveToken = () => {
-        if (selected === null || token.trim() === '' || saving) return
-        setSaving(true)
-        Promise.resolve(props.onSwitch(selected, { accessToken: token.trim() })).finally(() => {
-          setSaving(false)
-          setToken('')
-        })
-      }
 
       const copyError = () => {
         const text = typeof failure.error === 'string' ? failure.error : ''
@@ -1397,36 +1360,7 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'ubd-prov-host' }, provider.baseUrl.replace(/^https?:\/\//, '')),
                   h('span', { className: 'ubd-prov-pills' },
                     h('span', { className: 'ubd-pill', 'data-ok': String(provider.credentials.key === 'configured') },
-                      `${t('keyStatus')} ${provider.credentials.key === 'configured' ? t('configured') : t('missing')}`),
-                    provider.credentials.token === 'not_required'
-                      ? h('span', { className: 'ubd-pill' }, `${t('tokenStatus')} ${t('notRequired')}`)
-                      : h('span', { className: 'ubd-pill', 'data-ok': String(provider.credentials.token === 'configured') },
-                          `${t('tokenStatus')} ${provider.credentials.token === 'configured' ? (provider.credentials.tokenTail ?? t('configured')) : t('missing')}`))))),
-
-          needsToken
-            ? h('div', { className: 'ubd-fail-details' },
-                h('div', { className: 'ubd-fail-details-title' }, t('tokenTitle')),
-                h('div', { className: 'ubd-token' },
-                  h('div', { className: 'ubd-token-row' },
-                    h('input', {
-                      className: 'ubd-input',
-                      type: 'password',
-                      value: token,
-                      placeholder: t('tokenPlaceholder'),
-                      onChange: (event) => setToken(event.target.value),
-                      onKeyDown: (event) => {
-                        if (event.key === 'Enter') saveToken()
-                      },
-                    }),
-                    h('button', {
-                      className: 'ubd-action',
-                      type: 'button',
-                      'data-primary': 'true',
-                      disabled: token.trim() === '' || saving,
-                      onClick: saveToken,
-                    }, saving ? t('tokenSaving') : t('tokenSave'))),
-                  h('div', { className: 'ubd-token-hint' }, t('tokenHint'))))
-            : null))
+                      `${t('keyStatus')} ${provider.credentials.key === 'configured' ? t('configured') : t('missing')}`)))))))
     }
 
     /* ------------------------------------------------------------------ 弹窗内容 */
@@ -1619,10 +1553,8 @@ window.__ModuleLoader__.load({
             ? h(FailureView, {
                 failure: props.failure,
                 providers,
-                selected,
                 pending: props.pending,
                 switchError: props.switchError,
-                onSwitch: props.onSwitch,
                 onRetry: props.refresh,
                 t,
               })

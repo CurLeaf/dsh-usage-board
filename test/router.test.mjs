@@ -21,13 +21,13 @@ async function withServer(routes, run) {
     token: TOKEN,
     loadSummary: async (request) => {
       calls.push(['summary', request])
-      return routes.summary ? routes.summary(request) : { ok: true, provider: { id: 'wandapi' }, cost: 1 }
+      return routes.summary ? routes.summary(request) : { ok: true, provider: { id: 'magpie' }, cost: 1 }
     },
     readCache: () => routes.cache ?? null,
     stream: routes.stream ?? null,
     describeSource: async () => {
       calls.push(['describe'])
-      return { ok: true, providers: [], selected: 'wandapi' }
+      return { ok: true, providers: [], selected: 'magpie' }
     },
     switchProvider: async (body) => {
       calls.push(['switch', body])
@@ -70,7 +70,7 @@ test('GET /summary 走 loadSummary，force 透传', async () => {
   await withServer({}, async ({ base, calls }) => {
     const first = await fetch(`${base}${SUMMARY_PATH}`, { headers: authed })
     assert.equal(first.status, 200)
-    assert.deepEqual(await first.json(), { ok: true, provider: { id: 'wandapi' }, cost: 1 })
+    assert.deepEqual(await first.json(), { ok: true, provider: { id: 'magpie' }, cost: 1 })
     assert.deepEqual(calls.at(-1), ['summary', { force: false }])
 
     await fetch(`${base}${SUMMARY_PATH}?force=1`, { headers: authed })
@@ -94,7 +94,7 @@ test('GET /source 返回供应商清单', async () => {
   await withServer({}, async ({ base }) => {
     const response = await fetch(`${base}${SOURCE_PATH}`, { headers: authed })
     assert.equal(response.status, 200)
-    assert.equal((await response.json()).selected, 'wandapi')
+    assert.equal((await response.json()).selected, 'magpie')
   })
 })
 
@@ -103,11 +103,11 @@ test('POST /source 切换供应商，body 原样交给宿主', async () => {
     const response = await fetch(`${base}${SOURCE_PATH}`, {
       method: 'POST',
       headers: { ...authed, 'content-type': 'application/json' },
-      body: JSON.stringify({ provider: 'qzsy' }),
+      body: JSON.stringify({ provider: 'magpie' }),
     })
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { ok: true, selected: 'qzsy', snapshot: { ok: true } })
-    assert.deepEqual(calls.at(-1), ['switch', { provider: 'qzsy' }])
+    assert.deepEqual(await response.json(), { ok: true, selected: 'magpie', snapshot: { ok: true } })
+    assert.deepEqual(calls.at(-1), ['switch', { provider: 'magpie' }])
   })
 })
 
@@ -136,11 +136,11 @@ test('POST /source/test 只探测', async () => {
     const response = await fetch(`${base}${SOURCE_TEST_PATH}`, {
       method: 'POST',
       headers: { ...authed, 'content-type': 'application/json' },
-      body: JSON.stringify({ provider: 'wandapi' }),
+      body: JSON.stringify({ provider: 'magpie' }),
     })
     assert.equal(response.status, 200)
     assert.deepEqual(await response.json(), { ok: true, caps: ['periods'] })
-    assert.deepEqual(calls.at(-1), ['test', { provider: 'wandapi' }])
+    assert.deepEqual(calls.at(-1), ['test', { provider: 'magpie' }])
   })
 })
 
@@ -165,11 +165,11 @@ test('SSE 路由把缓存快照先发给新连接', async () => {
     publish() {},
     close() {},
   }
-  await withServer({ stream, cache: { ok: true, provider: { id: 'wandapi' } } }, async ({ base }) => {
+  await withServer({ stream, cache: { ok: true, provider: { id: 'magpie' } } }, async ({ base }) => {
     const response = await fetch(`${base}${STREAM_PATH}`, { headers: authed, signal: AbortSignal.timeout(2_000) })
     assert.equal(response.status, 200)
     await response.text().catch(() => {})
     assert.equal(attached.length, 1)
-    assert.deepEqual(attached[0].payload, { ok: true, provider: { id: 'wandapi' } })
+    assert.deepEqual(attached[0].payload, { ok: true, provider: { id: 'magpie' } })
   })
 })
