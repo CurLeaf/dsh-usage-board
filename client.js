@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const { useCallback, useEffect, useMemo, useRef, useState } = React
 
-    /** react-dom 在模块表里；取不到时退化为就地渲染（会被侧栏裁切）。 */
+    /** react-dom 在模块表里；取不到时退化为就地渲染（会被宿主面板裁切）。 */
     let createPortal = null
     try {
       const reactDom = require('react-dom')
@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
     }
 
     const NS = 'usageBoard'
-    const CARD_ID = 'usage-board-card'
+    const SECTION_ID = 'usage-board'
     const API = '/usage-board/api/summary'
     const STREAM = '/usage-board/api/stream'
     const SOURCE = '/usage-board/api/source'
@@ -49,7 +49,10 @@ window.__ModuleLoader__.load({
     const ZH = {
       title: '用量看板',
       open: '打开用量看板',
+      sectionLabel: 'Magpie 用量（全机）',
+      details: '详情',
       today: '今日用量',
+      tokensToday: '今日 Token',
       requests: '次',
       requestsTotal: '请求数',
       requestsToday: '今日请求',
@@ -116,7 +119,10 @@ window.__ModuleLoader__.load({
     const EN = {
       title: 'Usage',
       open: 'Open usage board',
+      sectionLabel: 'Magpie usage (machine-wide)',
+      details: 'Details',
       today: 'Today',
+      tokensToday: 'Today tokens',
       requests: 'req',
       requestsTotal: 'Requests',
       requestsToday: 'Today',
@@ -183,68 +189,11 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ 样式 */
 
     const CSS = `
-.ub-entry{display:block;flex:1 1 100%;min-width:0;width:100%}
-.ub-card{
-  box-sizing:border-box;width:100%;max-width:100%;height:66px;overflow:hidden;
-  position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;
-  padding:8px 12px 10px;margin:0 0 8px;
-  border-radius:10px;border:1px solid var(--dsw-alias-border-l1);
-  background:var(--dsw-alias-bg-layer-2);
-  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--dsw-alias-label-primary) 4%,transparent);
-  color:var(--dsw-alias-label-primary);
-  font-family:var(--dsw-font-family,inherited);
-  text-align:left;cursor:pointer;
-  transition:border-color .16s ease-out,background .16s ease-out;
-}
-.ub-card:hover{border-color:var(--dsw-alias-border-l2)}
-.ub-card:focus-visible{outline:2px solid var(--dsw-alias-border-selected);outline-offset:2px}
-.ub-card[data-error="true"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,var(--dsw-alias-border-l1))}
-.ub-card-gauge{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:1;
-  background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 14%,transparent)}
-.ub-card-gauge-fill{display:block;height:100%;
-  background:color-mix(in srgb,var(--dsw-alias-label-secondary) 42%,transparent);
-  transition:width .3s ease-out,background .2s ease-out}
-.ub-card-gauge[data-level="mid"] .ub-card-gauge-fill{background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,var(--dsw-alias-state-success-primary)) 50%,transparent)}
-.ub-card-gauge[data-level="low"] .ub-card-gauge-fill{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 52%,transparent)}
-.ub-card-main{position:relative;z-index:1;display:flex;align-items:center;gap:8px;min-width:0}
-.ub-card-label{flex:0 0 auto;font-size:10px;line-height:12px;color:var(--dsw-alias-label-tertiary);
-  letter-spacing:.02em}
-.ub-card-provider{flex:0 1 auto;min-width:0;margin-left:auto;font-size:9px;line-height:12px;
-  color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  text-align:right}
-.ub-card-value{flex:0 0 auto;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.02em;
-  font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary);white-space:nowrap}
-.ub-card-area{display:block;flex:1 1 auto;min-width:24px;height:20px;margin:0 0 0 2px}
-.ub-card-area-fill{fill:url(#ub-card-area-grad)}
-.ub-card-area-line{fill:none;stroke:color-mix(in srgb,var(--dsw-alias-brand-primary) 62%,var(--dsw-alias-label-tertiary));
-  stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
-.ub-card-right{flex:0 0 auto;margin-left:auto;font-size:9.5px;line-height:12px;
-  color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;white-space:nowrap}
-.ub-card-pill{flex:0 0 auto;margin-left:auto;display:inline-flex;align-items:center;gap:4px;
-  font-size:9.5px;line-height:12px;color:var(--dsw-alias-label-tertiary);
-  font-variant-numeric:tabular-nums;white-space:nowrap}
-.ub-card-pill::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.7}
-.ub-card-pill[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
-.ub-card-stats{position:relative;z-index:1;display:flex;align-items:baseline;
-  justify-content:space-between;gap:10px;min-width:0}
-.ub-card-stat{display:inline-flex;align-items:baseline;gap:5px;min-width:0;white-space:nowrap;overflow:hidden}
-.ub-card-stat-label{flex:0 1 auto;min-width:0;font-size:10px;line-height:13px;color:var(--dsw-alias-label-tertiary);
-  overflow:hidden;text-overflow:ellipsis}
-.ub-card-stat-value{flex:0 0 auto;font-size:12px;line-height:15px;font-weight:500;color:var(--dsw-alias-label-secondary);
-  font-variant-numeric:tabular-nums}
-.ub-card-stat-value[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
-.ub-card-value-fail{font-size:16px;line-height:20px;color:var(--dsw-alias-state-error-primary)}
-.ub-card-error{position:relative;z-index:1;display:flex;align-items:baseline;gap:6px;min-width:0}
-.ub-card-error-msg{font-size:10px;line-height:13px;color:var(--dsw-alias-label-secondary);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.ub-card-error-hint{flex:0 0 auto;font-size:9px;line-height:12px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}
-.ub-skel{height:8px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-label-tertiary) 22%,transparent)}
-.ub-skel.is-wide{width:70%}
-.ub-rail{box-sizing:border-box;width:36px;height:36px;margin:0 0 8px;padding:0;
-  display:grid;place-items:center;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);
-  background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);cursor:pointer;
-  transition:border-color .16s ease-out,color .16s ease-out}
-.ub-rail:hover{border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary)}
+/* 会话面板分节：行由宿主排版，这里只补数值墨色与「详情」入口。 */
+.ub-section{display:flex;flex-direction:column;min-width:0}
+.ub-section .ub-section-value{color:var(--dsw-alias-label-primary);
+  font-weight:500;font-variant-numeric:tabular-nums}
+.ub-section .ub-section-value[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
 
 .ubd-root{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
   padding:max(24px,var(--dsh-frame-overlay-top,24px)) 24px}
@@ -475,7 +424,7 @@ window.__ModuleLoader__.load({
 @keyframes ubd-in{from{opacity:0;transform:translateY(6px) scale(.995)}to{opacity:1;transform:none}}
 @keyframes ub-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){
-  .ub-card,.ubd-dialog,.ubd-mask,.ubd-bar-fill,.ubd-card-gauge-fill{animation:none;transition:none}
+  .ubd-dialog,.ubd-mask,.ubd-bar-fill{animation:none;transition:none}
 }
 @media (max-width:720px){
   .ubd-root{padding:10px}
@@ -511,11 +460,6 @@ window.__ModuleLoader__.load({
     function IconClose() {
       return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
         h('path', { d: 'M4 4l8 8M12 4l-8 8', stroke: 'currentColor', 'stroke-width': 1.3, 'stroke-linecap': 'round' }))
-    }
-
-    function IconBars() {
-      return h('svg', { width: 15, height: 15, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
-        h('path', { d: 'M3 12V7M8 12V4M13 12V9', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round' }))
     }
 
     function IconAlert() {
@@ -910,7 +854,7 @@ window.__ModuleLoader__.load({
       return { pending, error, switchTo }
     }
 
-    /* ------------------------------------------------------------------ 卡片 */
+    /* ------------------------------------------------------------------ 分节 */
 
     function QuotaRing(props) {
       const ratio = Number(props.ratio)
@@ -940,42 +884,21 @@ window.__ModuleLoader__.load({
         }, Number.isFinite(ratio) ? `${Math.round(clamped * 100)}%` : '—'))
     }
 
-    function SparkArea(props) {
-      const values = Array.isArray(props.values) ? props.values.map((value) => Number(value) || 0) : []
-      if (values.length < 2) return null
-      const width = 100
-      const height = 20
-      const max = Math.max(...values, 1)
-      const step = width / (values.length - 1)
-      const points = values.map((value, index) => [index * step, height - (value / max) * (height - 2) - 1])
-      const line = points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ')
-      const area = `0,${height} ${line} ${width},${height}`
-      return h('svg', {
-        className: 'ub-card-area',
-        viewBox: `0 0 ${width} ${height}`,
-        preserveAspectRatio: 'none',
-        role: 'img',
-        'aria-label': props.label ?? '',
-      },
-        h('defs', null,
-          h('linearGradient', { id: 'ub-card-area-grad', x1: 0, y1: 0, x2: 0, y2: 1 },
-            h('stop', { offset: '0%', style: { stopColor: 'var(--dsw-alias-brand-primary)', stopOpacity: 0.28 } }),
-            h('stop', { offset: '100%', style: { stopColor: 'var(--dsw-alias-brand-primary)', stopOpacity: 0.02 } }))),
-        h('polygon', { className: 'ub-card-area-fill', points: area }),
-        h('polyline', { className: 'ub-card-area-line', points: line }))
+    function SectionRow(props) {
+      return h('div', { 'data-session-panel-row': '', key: props.rowKey },
+        h('span', { 'data-row-part': 'body' },
+          h('span', { 'data-row-part': 'content' }, props.label)),
+        h('span', { 'data-row-part': 'trailing', className: 'ub-section-value', 'data-tone': props.tone }, props.value))
     }
 
-    function CardSkeleton(props) {
-      return h('div', { className: 'ub-card-main' },
-        h('span', { className: 'ub-card-label' }, props.t('today')),
-        h('span', { className: 'ub-skel is-wide' }))
+    function SectionLoading(props) {
+      return h('div', { 'data-session-panel-row': '' },
+        h('span', { 'data-row-part': 'body' },
+          h('span', { 'data-row-part': 'content' }, props.t('loading'))))
     }
 
-    /**
-     * 卡片失败态：只有两行，不把错误刷满整张卡。
-     * 令牌失配（dsh-web 重启过）单独提示刷新，不写成「网络错误」。
-     */
-    function CardFailure(props) {
+    /** 分节失败态：只保留坏在哪里，完整原因留在弹窗里。 */
+    function SectionFailure(props) {
       const t = props.t
       const failure = props.failure ?? {}
       const plugin = failure.plugin === true
@@ -983,72 +906,69 @@ window.__ModuleLoader__.load({
       const reload = plugin || code === 'token_mismatch'
       const name = failure.provider !== null && typeof failure.provider === 'object' ? failure.provider.name : ''
       const label = reload ? (plugin ? t('codeMissingCredentials') : t('codeTokenMismatch')) : codeText(t, code)
-      // 卡片只说「坏在哪」，细节留给弹窗；这里不再塞长错误文本
-      const detail = reload ? t('reloadPage') : t('openDetail')
-      return h(React.Fragment, null,
-        h('div', { className: 'ub-card-main' },
-          h('span', { className: 'ub-card-label' }, name === '' ? t('today') : name),
-          h('span', { className: 'ub-card-value ub-card-value-fail' }, t('failedShort'))),
-        h('div', { className: 'ub-card-error' },
-          h('span', { className: 'ub-card-error-msg' }, label || t('failedTitle')),
-          h('span', { className: 'ub-card-error-hint' }, detail)))
+      const detail = name === '' ? (label || t('codeNetwork')) : `${name} · ${label || t('codeNetwork')}`
+      return h('div', { 'data-session-panel-row': '' },
+        h('span', { 'data-row-part': 'body' },
+          h('span', { 'data-row-part': 'lines' },
+            h('span', { 'data-row-part': 'content' }, t('failedTitle')),
+            h('span', { 'data-row-part': 'detail' }, detail))))
     }
 
-    function CardBody(props) {
+    function SectionDetailsRow(props) {
       const t = props.t
-      if (props.failure !== null) return h(CardFailure, { t, failure: props.failure })
-      const data = props.data
-      if (data === null || typeof data !== 'object') return h(CardSkeleton, { t })
+      return h('div', { 'data-session-panel-row': '' },
+        h('button', {
+          type: 'button',
+          'data-row-part': 'body',
+          'aria-haspopup': 'dialog',
+          'aria-expanded': props.expanded ? 'true' : 'false',
+          'aria-label': t('open'),
+          title: t('open'),
+          onClick: props.onOpen,
+        }, h('span', { 'data-row-part': 'content' }, t('details'))))
+    }
 
-      const unit = data.unit
-      const caps = Array.isArray(data.caps) ? data.caps : []
-      const hourly = caps.includes('hourly')
-      const periods = Array.isArray(data.periods) ? data.periods : []
-      const today = data.today ?? {}
-      const account = data.account ?? {}
-      const win = data.window ?? {}
-      const last7 = periods.find((item) => item.key === 'last7d')
-      const last30 = periods.find((item) => item.key === 'last30d')
-      const successRate = hourly
-        ? (Number.isFinite(Number(win.errorRate)) ? 1 - Number(win.errorRate) : null)
-        : (Number.isFinite(Number(today.errorRate)) ? 1 - Number(today.errorRate) : null)
-      const remaining = Number(account.remaining)
-      const total = Number(account.total)
-      const ratio = Number.isFinite(remaining) && Number.isFinite(total) && total > 0 ? remaining / total : null
-      const hasBalance = Number.isFinite(remaining) && Number.isFinite(total) && total > 0
-      const level = ratio === null ? 'unknown' : ratio >= 0.5 ? 'high' : ratio >= 0.2 ? 'mid' : 'low'
-      const providerName = data.provider !== null && typeof data.provider === 'object' ? data.provider.name : ''
-      // 三列都短，300px 也不会挤；供应商名放右上角（成功率在统计行第三列）
-      const stats = [
-        hourly
-          ? { label: t('hour24Short'), value: fmtMoney(win.cost, unit) }
-          : { label: t('day7'), value: fmtMoney(last7?.cost, unit) },
-        hasBalance
-          ? { label: t('balance'), value: fmtMoney(account.remaining, unit) }
-          : { label: t('requestsToday'), value: fmtCount(today.requests) },
-        {
-          label: t('successRate'),
-          value: successRate === null ? '—' : fmtPct(successRate),
-          tone: successRate !== null && successRate < 0.98 ? 'bad' : undefined,
-        },
-      ]
-
-      return h(React.Fragment, null,
-        h('div', { className: 'ub-card-main' },
-          h('span', { className: 'ub-card-label' }, t('today')),
-          h('span', { className: 'ub-card-value' }, fmtMoney(today.cost, unit)),
-          hourly
-            ? h(SparkArea, { values: (data.hours ?? []).map((item) => item.cost), label: t('hour24') })
-            : h('span', { className: 'ub-card-right' }, `${t('day30')} ${fmtMoney(last30?.cost, unit)}`),
-          providerName === ''
-            ? null
-            : h('span', { className: 'ub-card-provider', title: providerName }, providerName)),
-        h('div', { className: 'ub-card-stats' },
-          stats.map((item, index) => h('span', { className: 'ub-card-stat', key: `${item.label}-${index}` },
-            h('span', { className: 'ub-card-stat-label' }, item.label),
-            h('span', { className: 'ub-card-stat-value', 'data-tone': item.tone }, item.value)))),
-        ratio === null ? null : h('span', { className: 'ub-card-gauge', 'data-level': level },
-          h('span', { className: 'ub-card-gauge-fill', style: { width: `${Math.max(0, Math.min(100, ratio * 100))}%` } })))
+    function SectionBody(props) {
+      const t = props.t
+      const rows = []
+      if (props.failure !== null) {
+        rows.push(h(SectionFailure, { key: 'failure', failure: props.failure, t }))
+      } else if (props.data === null || typeof props.data !== 'object') {
+        rows.push(h(SectionLoading, { key: 'loading', t }))
+      } else {
+        const data = props.data
+        const unit = data.unit
+        const caps = Array.isArray(data.caps) ? data.caps : []
+        const hourly = caps.includes('hourly')
+        const periods = Array.isArray(data.periods) ? data.periods : []
+        const today = data.today ?? {}
+        const win = data.window ?? {}
+        const last7 = periods.find((item) => item.key === 'last7d')
+        const last30 = periods.find((item) => item.key === 'last30d')
+        const successRate = hourly
+          ? (Number.isFinite(Number(win.errorRate)) ? 1 - Number(win.errorRate) : null)
+          : (Number.isFinite(Number(today.errorRate)) ? 1 - Number(today.errorRate) : null)
+        rows.push(
+          h(SectionRow, { rowKey: 'today', label: t('today'), value: fmtMoney(today.cost, unit) }),
+          h(SectionRow, { rowKey: 'day7', label: t('day7'), value: fmtMoney(last7?.cost, unit) }),
+          h(SectionRow, { rowKey: 'day30', label: t('day30'), value: fmtMoney(last30?.cost, unit) }),
+          h(SectionRow, { rowKey: 'requests', label: t('requestsToday'), value: fmtCount(today.requests) }),
+          h(SectionRow, {
+            rowKey: 'success',
+            label: t('successRate'),
+            value: successRate === null ? '—' : fmtPct(successRate),
+            tone: successRate !== null && successRate < 0.98 ? 'bad' : undefined,
+          }),
+          h(SectionRow, { rowKey: 'tokens', label: t('tokensToday'), value: fmtTokens(today.tokens) }),
+        )
+      }
+      rows.push(h(SectionDetailsRow, {
+        key: 'details',
+        t,
+        expanded: props.expanded === true,
+        onOpen: props.onDetails,
+      }))
+      return h('div', { className: 'ub-section' }, rows)
     }
 
     /* ------------------------------------------------------------------ 弹窗区块 */
@@ -1567,9 +1487,8 @@ window.__ModuleLoader__.load({
 
     /* ------------------------------------------------------------------ 入口 */
 
-    function UsageCard(props) {
+    function UsageSection(props) {
       const t = typeof props.t === 'function' ? props.t : (key) => key
-      const wide = props.wide !== false
       const [open, setOpen] = useState(false)
       const summary = useSummary()
       const providers = useProviders(open || summary.data === null)
@@ -1578,43 +1497,14 @@ window.__ModuleLoader__.load({
       const openDialog = useCallback(() => setOpen(true), [])
       const closeDialog = useCallback(() => setOpen(false), [])
 
-      const trigger = wide
-        ? h('div', {
-            className: 'ub-card',
-            role: 'button',
-            tabIndex: 0,
-            'data-live': summary.link,
-            'data-error': summary.failure !== null ? 'true' : 'false',
-            'aria-haspopup': 'dialog',
-            'aria-expanded': open ? 'true' : 'false',
-            'aria-label': t('open'),
-            title: t('open'),
-            onClick: openDialog,
-            onKeyDown: (event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                openDialog()
-              }
-            },
-          }, h(CardBody, {
-            data: summary.data,
-            failure: summary.failure,
-            status: summary.status,
-            t,
-          }))
-        : h('button', {
-            className: 'ub-rail',
-            type: 'button',
-            title: t('open'),
-            'aria-label': t('open'),
-            'aria-haspopup': 'dialog',
-            onClick: openDialog,
-          }, h(IconBars))
-
       return h(React.Fragment, null,
-        // Claude 风格会接管侧栏 footer：根节点是 <section> 的入口才是它认的
-        // “插件块”，会留在账户行上方；其余入口会被收进账户菜单并隐藏。
-        h('section', { className: 'ub-entry' }, trigger),
+        h(SectionBody, {
+          data: summary.data,
+          failure: summary.failure,
+          t,
+          expanded: open,
+          onDetails: openDialog,
+        }),
         h(Dialog, {
           open,
           onClose: closeDialog,
@@ -1634,9 +1524,9 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       testing: {
-        Card: UsageCard,
-        CardBody,
-        CardFailure,
+        Section: UsageSection,
+        SectionBody,
+        SectionFailure,
         Dialog,
         DialogContent,
         FailureView,
@@ -1648,7 +1538,6 @@ window.__ModuleLoader__.load({
         Recent,
         WeekSpark,
         QuotaRing,
-        SparkArea,
         reducePayload,
         isSetupCode,
         codeText,
@@ -1668,17 +1557,18 @@ window.__ModuleLoader__.load({
         ctx.effect(installStyles, 'usage-board: styles')
 
         ctx.effect(
-          () => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register(
+          () => ctx.slots.inject('conversation.session.panel.section', () => ctx.slots.register(
             {
-              name: 'sidebar.footer.action',
-              id: CARD_ID,
-              order: 100,
+              name: 'conversation.session.panel.section',
+              id: SECTION_ID,
+              order: 25,
+              label: () => t('sectionLabel'),
               locale: NS,
               inject: () => ({ t }),
             },
-            UsageCard,
+            UsageSection,
           )),
-          'usage-board: sidebar card',
+          'usage-board: session panel section',
         )
       },
     }

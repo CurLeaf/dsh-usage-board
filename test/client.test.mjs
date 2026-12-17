@@ -115,7 +115,7 @@ const MAGPIE_SNAPSHOT = {
   site: { baseUrl: 'http://127.0.0.1:3425' },
 }
 
-test('注册 id 等于包名，apply 注册文案/样式/侧栏卡片', () => {
+test('注册 id 等于包名，apply 注册文案/样式/会话面板分节', () => {
   const registration = load()
   assert.equal(registration.id, '@qzsy/dsh-usage-board')
 
@@ -147,7 +147,12 @@ test('注册 id 等于包名，apply 注册文案/样式/侧栏卡片', () => {
   assert.equal(JSON.stringify(module.inject), JSON.stringify(['slots', 'locale']))
   assert.ok(locales.some((item) => item.ns === 'usageBoard' && item.dict.zh.today === '今日用量'))
   assert.ok(effects.some((item) => item.label === 'usage-board: styles'))
-  assert.ok(slots.includes('sidebar.footer.action'))
+  assert.ok(slots.includes('conversation.session.panel.section'))
+  assert.ok(!slots.includes('sidebar.footer.action'))
+  const sectionRegistration = slots.find((item) => item.options?.name === 'conversation.session.panel.section')
+  assert.equal(sectionRegistration.options.id, 'usage-board')
+  assert.equal(sectionRegistration.options.order, 25)
+  assert.equal(sectionRegistration.options.label(), 'sectionLabel')
 })
 
 test('金额按 unit 格式化，不做汇率换算', () => {
@@ -160,36 +165,65 @@ test('金额按 unit 格式化，不做汇率换算', () => {
   assert.equal(fmtMoney(undefined, 'USD'), '—')
 })
 
-test('magpie 卡片：没有余额时回退为今日请求，不画余额进度条', () => {
+test('magpie 分节：用宿主行标记展示各周期与今日读数', () => {
   const { module } = face()
-  const tree = module.testing.CardBody({ data: MAGPIE_SNAPSHOT, failure: null, t })
+  let opened = 0
+  const tree = module.testing.SectionBody({
+    data: MAGPIE_SNAPSHOT,
+    failure: null,
+    t,
+    expanded: false,
+    onDetails: () => {
+      opened += 1
+    },
+  })
   const text = textOf(tree)
   assert.match(text, /\$1\.25/)
   assert.match(text, /requestsToday/)
   assert.match(text, /day7/)
   assert.match(text, /day30/)
-  assert.match(text, /Magpie/)
+  assert.match(text, /successRate/)
+  assert.match(text, /tokensToday/)
+  assert.match(text, /details/)
   assert.doesNotMatch(text, /balance/)
-  assert.equal(findAll(tree, (node) => node.props?.className === 'ub-card-gauge').length, 0)
+  const rows = findAll(tree, (node) => node.props?.['data-session-panel-row'] === '')
+  assert.equal(rows.length, 7)
+  const detail = findAll(tree, (node) => node.type === 'button' && node.props?.['data-row-part'] === 'body').at(-1)
+  assert.equal(detail.props['aria-expanded'], 'false')
+  detail.props.onClick()
+  assert.equal(opened, 1)
 })
 
-test('看板入口根节点是 section 块，Claude 风格才会把它留在侧栏 footer', () => {
+test('分节入口挂在宿主会话面板上，不再注入左栏 footer', () => {
   const { module } = face()
-  for (const wide of [true, false]) {
-    const tree = module.testing.Card({ wide, t })
-    const sections = findAll(tree, (node) => node.type === 'section')
-    assert.equal(sections.length, 1)
-    assert.equal(sections[0].props.className, 'ub-entry')
-    assert.equal(findAll(sections[0], (node) => node.props?.className === (wide ? 'ub-card' : 'ub-rail')).length, 1)
-  }
+  const effects = []
+  const slots = []
+  module.apply({
+    locale: { bind: () => t, register() {} },
+    slots: {
+      inject: (name, fn) => {
+        slots.push(name)
+        return fn()
+      },
+      register: (options) => {
+        slots.push({ options })
+      },
+    },
+    effect: (factory) => effects.push(factory()),
+  })
+  assert.ok(slots.includes('conversation.session.panel.section'))
+  assert.ok(!slots.includes('sidebar.footer.action'))
+  assert.ok(effects.length >= 3)
 })
 
-test('失败时卡片只说清坏在哪，并给出供应商名', () => {
+test('失败时分节只说清坏在哪，并给出供应商名', () => {
   const { module } = face()
-  const tree = module.testing.CardBody({
+  const tree = module.testing.SectionBody({
     data: null,
     failure: { code: 'invalid_credentials', error: '401', needsSetup: true, provider: { id: 'magpie', name: 'Magpie' } },
     t,
+    expanded: false,
+    onDetails: () => {},
   })
   const text = textOf(tree)
   assert.match(text, /Magpie/)

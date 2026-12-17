@@ -1,5 +1,5 @@
 # dsh-usage-board：插入宿主行（Host 半：Magpie 适配器 + 同源只读路由）。
-# 客户端半边在 Web 侧栏底部常驻卡片，从这些路由取聚合结果：
+# 客户端半边在宿主会话面板注册用量分节，从这些路由取聚合结果：
 #   GET  /usage-board/api/summary       一次性快照（?force=1 绕过缓存）
 #   GET  /usage-board/api/stream        SSE 长连接：刷新完成后推同一份快照
 #   GET  /usage-board/api/source        网关清单 + 密钥状态
