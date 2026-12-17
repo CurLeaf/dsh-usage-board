@@ -53,6 +53,9 @@ window.__ModuleLoader__.load({
       details: '详情',
       today: '今日用量',
       tokensToday: '今日 Token',
+      ttftAvg: '首 Token 平均',
+      outputSpeed: '输出速度',
+      tokensPerSecond: 'tokens/s',
       requests: '次',
       requestsTotal: '请求数',
       requestsToday: '今日请求',
@@ -123,6 +126,9 @@ window.__ModuleLoader__.load({
       details: 'Details',
       today: 'Today',
       tokensToday: 'Today tokens',
+      ttftAvg: 'First token avg',
+      outputSpeed: 'Output speed',
+      tokensPerSecond: 'tokens/s',
       requests: 'req',
       requestsTotal: 'Requests',
       requestsToday: 'Today',
@@ -189,11 +195,37 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ 样式 */
 
     const CSS = `
-/* 会话面板分节：行由宿主排版，这里只补数值墨色与「详情」入口。 */
-.ub-section{display:flex;flex-direction:column;min-width:0}
-.ub-section .ub-section-value{color:var(--dsw-alias-label-primary);
-  font-weight:500;font-variant-numeric:tabular-nums}
-.ub-section .ub-section-value[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
+/* 会话面板分节：摘要 + 两列指标，使用 Claude 面板的字号与色彩变量。 */
+.ub-section{display:flex;flex-direction:column;gap:8px;min-width:0;padding:2px 6px 0;
+  color:var(--dsw-alias-label-primary);font:var(--dsw-font-xs-13);line-height:20px}
+.ub-summary{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.ub-summary-main{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.ub-summary-label{color:var(--dsw-alias-label-tertiary);
+  font-size:calc(11px * var(--dsh-claude-interface-font-scale,1));line-height:16px;letter-spacing:.02em}
+.ub-summary-value{font-family:var(--dsh-claude-font-serif,inherit);
+  font-size:calc(22px * var(--dsh-claude-interface-font-scale,1));
+  line-height:calc(28px * var(--dsh-claude-interface-font-scale,1));
+  font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  color:var(--dsw-alias-label-primary);white-space:nowrap}
+.ub-summary-value-muted{color:var(--dsw-alias-label-tertiary)}
+.ub-summary-meta{color:var(--dsw-alias-label-tertiary);
+  font-size:calc(11px * var(--dsh-claude-interface-font-scale,1));line-height:16px;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.ub-summary-meta[data-tone="bad"]{color:var(--dsw-alias-state-error-primary)}
+.ub-detail{flex:none;border:0;background:none;padding:0;cursor:pointer;
+  color:var(--dsw-alias-label-secondary);font:inherit;
+  font-size:calc(11px * var(--dsh-claude-interface-font-scale,1));line-height:16px;white-space:nowrap}
+.ub-detail:hover{color:var(--dsw-alias-label-primary)}
+.ub-detail:focus-visible{outline:1.5px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));
+  outline-offset:2px;border-radius:4px}
+.ub-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;
+  padding-top:8px;border-top:.5px solid var(--dsw-alias-border-l2)}
+.ub-stat{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ub-stat-label{color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(10.5px * var(--dsh-claude-interface-font-scale,1));line-height:15px}
+.ub-stat-value{color:var(--dsw-alias-label-primary);font-weight:500;font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(13px * var(--dsh-claude-interface-font-scale,1));line-height:18px}
 
 .ubd-root{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
   padding:max(24px,var(--dsh-frame-overlay-top,24px)) 24px}
@@ -884,17 +916,32 @@ window.__ModuleLoader__.load({
         }, Number.isFinite(ratio) ? `${Math.round(clamped * 100)}%` : '—'))
     }
 
-    function SectionRow(props) {
-      return h('div', { 'data-session-panel-row': '', key: props.rowKey },
-        h('span', { 'data-row-part': 'body' },
-          h('span', { 'data-row-part': 'content' }, props.label)),
-        h('span', { 'data-row-part': 'trailing', className: 'ub-section-value', 'data-tone': props.tone }, props.value))
+    function SectionMetric(props) {
+      return h('div', { className: 'ub-stat' },
+        h('span', { className: 'ub-stat-label' }, props.label),
+        h('span', { className: 'ub-stat-value' }, props.value))
+    }
+
+    function SectionDetail(props) {
+      const t = props.t
+      return h('button', {
+        className: 'ub-detail',
+        type: 'button',
+        'aria-haspopup': 'dialog',
+        'aria-expanded': props.expanded ? 'true' : 'false',
+        'aria-label': t('open'),
+        title: t('open'),
+        onClick: props.onOpen,
+      }, t('details'))
     }
 
     function SectionLoading(props) {
-      return h('div', { 'data-session-panel-row': '' },
-        h('span', { 'data-row-part': 'body' },
-          h('span', { 'data-row-part': 'content' }, props.t('loading'))))
+      return h('div', { className: 'ub-section' },
+        h('div', { className: 'ub-summary' },
+          h('div', { className: 'ub-summary-main' },
+            h('span', { className: 'ub-summary-label' }, props.t('loading')),
+            h('span', { className: 'ub-summary-value ub-summary-value-muted' }, '—')),
+          h(SectionDetail, { t: props.t, expanded: props.expanded, onOpen: props.onOpen })))
     }
 
     /** 分节失败态：只保留坏在哪里，完整原因留在弹窗里。 */
@@ -906,69 +953,55 @@ window.__ModuleLoader__.load({
       const reload = plugin || code === 'token_mismatch'
       const name = failure.provider !== null && typeof failure.provider === 'object' ? failure.provider.name : ''
       const label = reload ? (plugin ? t('codeMissingCredentials') : t('codeTokenMismatch')) : codeText(t, code)
-      const detail = name === '' ? (label || t('codeNetwork')) : `${name} · ${label || t('codeNetwork')}`
-      return h('div', { 'data-session-panel-row': '' },
-        h('span', { 'data-row-part': 'body' },
-          h('span', { 'data-row-part': 'lines' },
-            h('span', { 'data-row-part': 'content' }, t('failedTitle')),
-            h('span', { 'data-row-part': 'detail' }, detail))))
-    }
-
-    function SectionDetailsRow(props) {
-      const t = props.t
-      return h('div', { 'data-session-panel-row': '' },
-        h('button', {
-          type: 'button',
-          'data-row-part': 'body',
-          'aria-haspopup': 'dialog',
-          'aria-expanded': props.expanded ? 'true' : 'false',
-          'aria-label': t('open'),
-          title: t('open'),
-          onClick: props.onOpen,
-        }, h('span', { 'data-row-part': 'content' }, t('details'))))
+      const detail = reload ? t('reloadPage') : (name === '' ? (label || t('codeNetwork')) : `${name} · ${label || t('codeNetwork')}`)
+      return h('div', { className: 'ub-section' },
+        h('div', { className: 'ub-summary' },
+          h('div', { className: 'ub-summary-main' },
+            h('span', { className: 'ub-summary-label' }, t('failedTitle')),
+            h('span', { className: 'ub-summary-meta' }, detail)),
+          h(SectionDetail, { t, expanded: props.expanded, onOpen: props.onOpen })))
     }
 
     function SectionBody(props) {
       const t = props.t
-      const rows = []
+      const expanded = props.expanded === true
       if (props.failure !== null) {
-        rows.push(h(SectionFailure, { key: 'failure', failure: props.failure, t }))
-      } else if (props.data === null || typeof props.data !== 'object') {
-        rows.push(h(SectionLoading, { key: 'loading', t }))
-      } else {
-        const data = props.data
-        const unit = data.unit
-        const caps = Array.isArray(data.caps) ? data.caps : []
-        const hourly = caps.includes('hourly')
-        const periods = Array.isArray(data.periods) ? data.periods : []
-        const today = data.today ?? {}
-        const win = data.window ?? {}
-        const last7 = periods.find((item) => item.key === 'last7d')
-        const last30 = periods.find((item) => item.key === 'last30d')
-        const successRate = hourly
-          ? (Number.isFinite(Number(win.errorRate)) ? 1 - Number(win.errorRate) : null)
-          : (Number.isFinite(Number(today.errorRate)) ? 1 - Number(today.errorRate) : null)
-        rows.push(
-          h(SectionRow, { rowKey: 'today', label: t('today'), value: fmtMoney(today.cost, unit) }),
-          h(SectionRow, { rowKey: 'day7', label: t('day7'), value: fmtMoney(last7?.cost, unit) }),
-          h(SectionRow, { rowKey: 'day30', label: t('day30'), value: fmtMoney(last30?.cost, unit) }),
-          h(SectionRow, { rowKey: 'requests', label: t('requestsToday'), value: fmtCount(today.requests) }),
-          h(SectionRow, {
-            rowKey: 'success',
-            label: t('successRate'),
-            value: successRate === null ? '—' : fmtPct(successRate),
-            tone: successRate !== null && successRate < 0.98 ? 'bad' : undefined,
-          }),
-          h(SectionRow, { rowKey: 'tokens', label: t('tokensToday'), value: fmtTokens(today.tokens) }),
-        )
+        return h(SectionFailure, { failure: props.failure, t, expanded, onOpen: props.onDetails })
       }
-      rows.push(h(SectionDetailsRow, {
-        key: 'details',
-        t,
-        expanded: props.expanded === true,
-        onOpen: props.onDetails,
-      }))
-      return h('div', { className: 'ub-section' }, rows)
+      if (props.data === null || typeof props.data !== 'object') {
+        return h(SectionLoading, { t, expanded, onOpen: props.onDetails })
+      }
+      const data = props.data
+      const unit = data.unit
+      const caps = Array.isArray(data.caps) ? data.caps : []
+      const hourly = caps.includes('hourly')
+      const periods = Array.isArray(data.periods) ? data.periods : []
+      const today = data.today ?? {}
+      const win = data.window ?? {}
+      const last7 = periods.find((item) => item.key === 'last7d')
+      const last30 = periods.find((item) => item.key === 'last30d')
+      const successRate = hourly
+        ? (Number.isFinite(Number(win.errorRate)) ? 1 - Number(win.errorRate) : null)
+        : (Number.isFinite(Number(today.errorRate)) ? 1 - Number(today.errorRate) : null)
+      const tps = fmtTps(win.tps)
+      const tpsText = tps === '—' ? tps : `${tps} ${t('tokensPerSecond')}`
+      return h('div', { className: 'ub-section' },
+        h('div', { className: 'ub-summary' },
+          h('div', { className: 'ub-summary-main' },
+            h('span', { className: 'ub-summary-label' }, t('today')),
+            h('span', { className: 'ub-summary-value' }, fmtMoney(today.cost, unit)),
+            h('span', {
+              className: 'ub-summary-meta',
+              'data-tone': successRate !== null && successRate < 0.98 ? 'bad' : undefined,
+            }, `${t('successRate')} ${successRate === null ? '—' : fmtPct(successRate)}`)),
+          h(SectionDetail, { t, expanded, onOpen: props.onDetails })),
+        h('div', { className: 'ub-stats' },
+          h(SectionMetric, { label: t('ttftAvg'), value: fmtMs(win.ttftMs) }),
+          h(SectionMetric, { label: t('outputSpeed'), value: tpsText }),
+          h(SectionMetric, { label: t('tokensToday'), value: fmtTokens(today.tokens) }),
+          h(SectionMetric, { label: t('requestsToday'), value: fmtCount(today.requests) }),
+          h(SectionMetric, { label: t('day7'), value: fmtMoney(last7?.cost, unit) }),
+          h(SectionMetric, { label: t('day30'), value: fmtMoney(last30?.cost, unit) })))
     }
 
     /* ------------------------------------------------------------------ 弹窗区块 */

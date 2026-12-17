@@ -165,7 +165,7 @@ test('金额按 unit 格式化，不做汇率换算', () => {
   assert.equal(fmtMoney(undefined, 'USD'), '—')
 })
 
-test('magpie 分节：用宿主行标记展示各周期与今日读数', () => {
+test('magpie 分节：摘要与两列指标展示今日、周期、首字与输出速度', () => {
   const { module } = face()
   let opened = 0
   const tree = module.testing.SectionBody({
@@ -185,10 +185,15 @@ test('magpie 分节：用宿主行标记展示各周期与今日读数', () => {
   assert.match(text, /successRate/)
   assert.match(text, /tokensToday/)
   assert.match(text, /details/)
+  assert.match(text, /ttftAvg/)
+  assert.match(text, /500ms/)
+  assert.match(text, /outputSpeed/)
+  assert.match(text, /160 tokensPerSecond/)
+  assert.match(text, /90%/)
   assert.doesNotMatch(text, /balance/)
-  const rows = findAll(tree, (node) => node.props?.['data-session-panel-row'] === '')
-  assert.equal(rows.length, 7)
-  const detail = findAll(tree, (node) => node.type === 'button' && node.props?.['data-row-part'] === 'body').at(-1)
+  const metrics = findAll(tree, (node) => node.props?.className === 'ub-stat')
+  assert.equal(metrics.length, 6)
+  const detail = findAll(tree, (node) => node.type === 'button' && node.props?.className === 'ub-detail').at(-1)
   assert.equal(detail.props['aria-expanded'], 'false')
   detail.props.onClick()
   assert.equal(opened, 1)
